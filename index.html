@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>おつかいメモ</title>
+<meta name="description" content="お店ごとに分けられる、シンプルな買い物メモ">
+<meta name="theme-color" content="#dff0d8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="おつかいメモ">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="topbar">
+    <h1 class="remaining">今日買うもの残り<span id="remainingCount" class="remaining-count">0</span>点</h1>
+    <div class="top-actions">
+      <button id="historyAllBtn" class="icon-btn" type="button" aria-label="購入履歴">◷</button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="設定・編集">✎</button>
+    </div>
+  </header>
+
+  <div class="tabs-wrap">
+    <nav id="storeTabs" class="store-tabs" aria-label="お店"></nav>
+    <button id="addStoreBtn" class="add-store-btn" type="button" aria-label="お店を追加">＋</button>
+  </div>
+
+  <main id="panel" class="panel">
+    <div class="list-toolbar">
+      <span id="currentStoreLabel" class="current-store-label"></span>
+      <div class="size-switch" role="group" aria-label="表示の大きさ">
+        <span class="size-label">表示</span>
+        <button type="button" data-size="large">大</button>
+        <button type="button" data-size="medium">中</button>
+        <button type="button" data-size="small">小</button>
+      </div>
+    </div>
+
+    <section id="sortBar" class="sort-bar" hidden></section>
+
+    <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
+
+    <section class="add-area" aria-label="追加">
+      <div class="fold">
+        <button id="recFoldBtn" class="fold-head" type="button" aria-expanded="false">
+          <span id="recFoldLabel">おすすめ追加（タップで追加）</span><span class="fold-arrow">⌄</span>
+        </button>
+        <div id="recBody" class="fold-body" hidden>
+          <div class="rec-toggles">
+            <button id="favToggle" class="mini-toggle" type="button"></button>
+            <button id="pastToggle" class="mini-toggle" type="button"></button>
+          </div>
+          <div id="recList" class="rec-list"></div>
+          <div id="recSortActions" class="rec-sort-actions" hidden>
+            <button id="recManualBtn" type="button" class="sub-btn">お店を選んで追加</button>
+            <button id="recAutoBtn" type="button" class="sub-btn">自動で振り分け</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="fold">
+        <button id="manualFoldBtn" class="fold-head" type="button" aria-expanded="false">
+          <span>手入力追加</span><span class="fold-arrow">⌄</span>
+        </button>
+        <div id="manualBody" class="fold-body" hidden>
+          <form id="manualForm" class="manual-form">
+            <input id="manualInput" class="manual-input" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done">
+            <button id="manualStoreBtn" class="store-selector" type="button"></button>
+            <button class="add-btn" type="submit">＋追加</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <div class="register-row">
+      <button id="registerBtn" class="register-btn" type="button" disabled>かご0点・レジ通過！</button>
+      <button id="todayHistoryBtn" class="today-history-btn" type="button">◷ 今日の履歴<span id="todayBadge" class="badge" hidden></span></button>
+    </div>
+  </main>
+</div>
+
+<div id="sheetBackdrop" class="sheet-backdrop" hidden>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h2 id="sheetTitle"></h2>
+      <button id="sheetClose" class="icon-btn" type="button" aria-label="閉じる">×</button>
+    </div>
+    <div id="sheetBody" class="sheet-body"></div>
+  </div>
+</div>
+
+<div id="photoViewer" class="photo-viewer" hidden>
+  <div class="photo-viewer-head">
+    <strong id="photoViewerName"></strong>
+    <button id="photoViewerClose" class="icon-btn light" type="button" aria-label="閉じる">×</button>
+  </div>
+  <img id="photoViewerImg" alt="">
+  <div class="photo-viewer-actions">
+    <button id="photoChangeBtn" type="button" class="sub-btn">写真を変更</button>
+    <button id="photoDeleteBtn" type="button" class="sub-btn danger">写真を消す</button>
+  </div>
+</div>
+
+<input id="photoInput" type="file" accept="image/*" hidden>
+<div id="toast" class="toast" hidden></div>
+<div id="undoToast" class="undo-toast" hidden>
+  <span id="undoText"></span>
+  <button id="undoBtn" type="button">元に戻す</button>
+</div>
+<div id="flyChip" class="fly-chip" hidden>🧺</div>
+
+<script src="./app.js"></script>
+</body>
+</html>
