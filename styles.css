@@ -317,3 +317,101 @@ body{position:fixed;inset:0;width:100%}
 @media (prefers-reduced-motion:reduce){
   .fly-item,.item-row{transition-duration:.01ms}
 }
+
+/* ===== v0.2 fixes ===== */
+/* Hidden must always win (v0.1 bug: .rec-sort-actions{display:flex} overrode [hidden]). */
+[hidden]{display:none!important}
+html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-y:hidden}
+.app{height:100dvh;max-height:100dvh;overflow-x:hidden;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.topbar{flex:0 0 auto;padding:0 2px 4px}
+.icon-btn{width:35px;height:35px}
+.tabs-wrap{flex:0 0 auto}
+.store-tab{padding:5px 7px 5px}
+.store-tab.selected{padding-bottom:16px}
+.tab-svg{width:22px;height:22px}
+.store-tab .tab-name{font-size:11.5px}
+.store-tab .tab-count{font-size:11.5px;line-height:1.1}
+.panel{
+  flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;
+  padding:17px 8px 8px;gap:6px;
+}
+.list-toolbar{min-height:27px;flex:0 0 auto}
+.list-wrap{
+  position:relative;flex:1 1 auto;min-height:0;min-width:0;
+  display:flex;overflow:hidden;
+}
+.item-list{
+  flex:1 1 auto;min-height:0;min-width:0;width:100%;
+  overflow-y:auto;overflow-x:hidden;padding:2px 2px 74px;
+}
+.add-area{flex:0 0 auto;gap:5px;min-width:0}
+.fold-head{padding:6px 10px}
+.fold-body{padding:2px 8px 8px}
+.register-row{flex:0 0 auto;position:relative;z-index:2;min-width:0}
+.register-btn{padding:11px 8px;font-size:16px;min-width:0}
+.today-history-btn{padding:0 10px}
+@media (max-height:620px){
+  .remaining{font-size:16px}.remaining-count{font-size:26px}
+  .icon-btn{width:32px;height:32px}
+  .tab-svg{width:19px;height:19px}
+  .store-tab{padding:4px 6px 4px}
+  .store-tab.selected{padding-bottom:14px}
+  .panel{padding-top:14px;gap:5px}
+  .list-toolbar{min-height:24px}
+  .size-switch button{height:22px}
+  .fold-head{padding:5px 9px;font-size:12px}
+  .register-btn{padding:9px 8px;font-size:15px}
+  .today-history-btn{font-size:12.5px}
+}
+
+/* Round quick-add button: bottom-right of the list, above the add area. */
+.add-item-fab{
+  position:absolute;right:10px;bottom:10px;z-index:6;
+  width:56px;height:56px;border-radius:50%;border:3px solid #fff;
+  background:var(--orange);color:#fff;font-size:31px;font-weight:800;line-height:1;
+  box-shadow:0 8px 20px rgba(239,125,26,.42);
+  display:flex;align-items:center;justify-content:center;padding:0 0 3px;
+}
+.add-item-fab:active{transform:scale(.94)}
+
+/* Quick-add sheet segmented control. */
+.segmented{
+  display:flex;background:#eef3ea;border:1px solid var(--line);
+  border-radius:999px;padding:3px;gap:3px;
+}
+.segmented-btn{
+  flex:1;border:none;background:transparent;border-radius:999px;
+  padding:9px 10px;font-weight:800;color:var(--muted);
+}
+.segmented-btn.selected{background:#fff;color:var(--panel-ink);box-shadow:0 1px 6px rgba(0,0,0,.13)}
+.quick-rec-list{flex-wrap:wrap;overflow-x:visible}
+.skin-btn{display:inline-flex;align-items:center;gap:6px}
+.skin-preview{width:25px;height:25px;display:inline-block;line-height:0}
+.skin-preview svg{width:100%;height:100%}
+
+/* No horizontal scroll at any size; large = bigger name only,
+   icons/controls stay exactly the medium size. */
+.item-row{max-width:100%;min-width:0;overflow:hidden}
+.item-name{flex:1 1 auto;min-width:0}
+.row-controls{flex:0 1 170px;min-width:0;max-width:47%}
+.row-controls>*{min-width:0}
+.qty{flex:0 1 auto;min-width:0}
+.qty button{flex:0 1 auto;min-width:0}
+.size-large .item-name{font-size:21px}
+.size-large .item-row{padding:10px 7px;gap:5px}
+.size-large .basket-btn{width:38px;height:40px}
+.size-large .star-btn{width:30px}
+.size-large .star-btn .star{font-size:21px}
+.size-large .qty button{width:22px;height:27px}
+.size-large .qty .qty-num{min-width:15px;font-size:14px}
+.size-large .row-icon-btn{width:24px;height:30px;font-size:15px}
+.size-large .row-icon-btn.trash{width:22px;font-size:13px}
+.size-large .row-icon-btn.camera{width:24px;font-size:16px}
+@media (max-width:380px){
+  .size-large .basket-btn{width:34px;height:38px}
+  .size-large .star-btn{width:27px}
+  .size-large .qty button{width:20px}
+  .size-large .row-icon-btn{width:22px}
+  .size-large .row-icon-btn.trash{width:20px}
+  .size-large .row-icon-btn.camera{width:22px}
+}

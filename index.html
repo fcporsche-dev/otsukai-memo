@@ -28,7 +28,6 @@
 
   <div class="tabs-wrap">
     <nav id="storeTabs" class="store-tabs" aria-label="お店"></nav>
-    <button id="addStoreBtn" class="add-store-btn" type="button" aria-label="お店を追加">＋</button>
   </div>
 
   <main id="panel" class="panel">
@@ -44,7 +43,10 @@
 
     <section id="sortBar" class="sort-bar" hidden></section>
 
-    <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
+    <div class="list-wrap">
+      <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
+      <button id="addItemFab" class="add-item-fab" type="button" aria-label="新しい項目を追加">＋</button>
+    </div>
 
     <section class="add-area" aria-label="追加">
       <div class="fold">
@@ -53,8 +55,8 @@
         </button>
         <div id="recBody" class="fold-body" hidden>
           <div class="rec-toggles">
-            <label id="recStoreWrap" class="rec-store-wrap"><span id="recStoreLabel">おすすめのお店</span>
-              <select id="recStoreSelect" class="rec-store-select" aria-label="おすすめのお店を選ぶ"></select>
+            <label id="recStoreWrap" class="rec-store-wrap"><span id="recStoreLabel">追加先のお店</span>
+              <select id="recStoreSelect" class="rec-store-select" aria-label="追加先のお店を選ぶ"></select>
             </label>
             <button id="favToggle" class="mini-toggle" type="button"></button>
             <button id="pastToggle" class="mini-toggle" type="button"></button>

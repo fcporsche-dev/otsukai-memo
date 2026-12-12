@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.1 - data stays on this device only. */
+/* おつかいメモ v0.2 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -53,10 +53,56 @@ const SKINS = {
   robot:{label:"ロボット",page:"#eef3f8",character:"robot"},
   ghost:{label:"おばけ",page:"#f3f0fa",character:"ghost"},
 };
-function characterSvg(kind,color){
-  if(kind==="robot") return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6v8" stroke="${color}" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="6" r="4" fill="#f2a71b"/><rect x="12" y="14" width="40" height="34" rx="10" fill="${color}"/><rect x="7" y="26" width="6" height="12" rx="3" fill="${color}"/><rect x="51" y="26" width="6" height="12" rx="3" fill="${color}"/><circle cx="24" cy="29" r="4" fill="#fff"/><circle cx="40" cy="29" r="4" fill="#fff"/><circle cx="24" cy="29" r="1.8" fill="#33413a"/><circle cx="40" cy="29" r="1.8" fill="#33413a"/><path d="M24 40h16" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M22 52v6M42 52v6" stroke="${color}" stroke-width="5" stroke-linecap="round"/></svg>`;
-  if(kind==="ghost") return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 56V30a18 18 0 0 1 36 0v26l-7-6-7 6-7-6-7 6z" fill="${color}"/><circle cx="25" cy="29" r="3.2" fill="#33413a"/><circle cx="39" cy="29" r="3.2" fill="#33413a"/><ellipse cx="32" cy="38" rx="4" ry="5" fill="#33413a" opacity=".75"/><circle cx="19" cy="37" r="4" fill="#f6b8c1" opacity=".8"/><circle cx="45" cy="37" r="4" fill="#f6b8c1" opacity=".8"/></svg>`;
-  return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 15l-5-9 11 4M47 15l5-9-11 4" fill="${color}"/><path d="M14 54c-4-18 2-38 18-38s22 20 18 38l-7-5-6 5-5-5-6 5-6-5z" fill="${color}"/><circle cx="25" cy="30" r="4.5" fill="#fff"/><circle cx="40" cy="30" r="4.5" fill="#fff"/><circle cx="25" cy="30" r="2" fill="#33413a"/><circle cx="40" cy="30" r="2" fill="#33413a"/><path d="M23 43h19l-4 6-5-5-5 5z" fill="#fff"/><circle cx="17" cy="39" r="3.6" fill="#f6b8c1" opacity=".75"/><circle cx="48" cy="39" r="3.6" fill="#f6b8c1" opacity=".75"/></svg>`;
+function characterSvg(kind,color,seed=0){
+  const accents=["#f2a71b","#ef7d1a","#7fc8bc","#f2a0a8","#8fb6d9"];
+  const accent=accents[Math.abs(seed)%accents.length];
+  const ink="#33413a";
+  if(kind==="robot") return `<svg viewBox="0 0 80 80" aria-hidden="true">
+    <path d="M40 5v10" stroke="${color}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M40 2l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="${accent}" stroke="#fff" stroke-width="1.4"/>
+    <rect x="8" y="32" width="9" height="18" rx="4.5" fill="${accent}"/><rect x="63" y="32" width="9" height="18" rx="4.5" fill="${accent}"/>
+    <circle cx="12.5" cy="41" r="2.4" fill="#fff"/><circle cx="67.5" cy="41" r="2.4" fill="#fff"/>
+    <rect x="15" y="14" width="50" height="42" rx="14" fill="${color}"/>
+    <rect x="21" y="20" width="38" height="27" rx="10" fill="#f7fbff"/>
+    <circle cx="32" cy="31" r="5" fill="#fff" stroke="${ink}" stroke-width="1.6"/><circle cx="48" cy="31" r="5" fill="#fff" stroke="${ink}" stroke-width="1.6"/>
+    <circle cx="32.8" cy="31.5" r="2.4" fill="${ink}"/><circle cx="48.8" cy="31.5" r="2.4" fill="${ink}"/>
+    <circle cx="31.8" cy="30.2" r=".9" fill="#fff"/><circle cx="47.8" cy="30.2" r=".9" fill="#fff"/>
+    <circle cx="25" cy="40" r="3.4" fill="#f6b8c1" opacity=".85"/><circle cx="55" cy="40" r="3.4" fill="#f6b8c1" opacity=".85"/>
+    <path d="M34 41q6 4 12 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="27" y="50" width="26" height="7" rx="3.5" fill="#ffffff" opacity=".55"/>
+    <circle cx="33" cy="53.5" r="2" fill="${accent}"/><circle cx="40" cy="53.5" r="2" fill="#ef7d1a"/><circle cx="47" cy="53.5" r="2" fill="#7fc8bc"/>
+    <path d="M16 48q-8 5-6 13M64 48q8 5 6 13" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M30 57v9M50 57v9" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M22 69h15M43 69h15" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="20" cy="18" r="1.7" fill="#fff" opacity=".8"/><circle cx="60" cy="18" r="1.7" fill="#fff" opacity=".8"/>
+  </svg>`;
+  if(kind==="ghost") return `<svg viewBox="0 0 80 80" aria-hidden="true">
+    <path d="M18 70V38c0-14 10-25 22-25s22 11 22 25v32l-7.5-6.5L47 70l-7-6.5L33 70l-7.5-6.5z" fill="${color}" stroke="#d9d2ea" stroke-width="2"/>
+    <path d="M20 45q-11-2-12-12 8 1 13 7zM60 45q11-2 12-12-8 1-13 7z" fill="${color}" stroke="#d9d2ea" stroke-width="2"/>
+    <path d="M40 8l2.4 5 5.5.8-4 3.9 1 5.4-4.9-2.6-4.9 2.6 1-5.4-4-3.9 5.5-.8z" fill="${accent}"/>
+    <circle cx="31" cy="36" r="3.6" fill="${ink}"/><circle cx="49" cy="36" r="3.6" fill="${ink}"/>
+    <circle cx="32.2" cy="34.8" r="1.1" fill="#fff"/><circle cx="50.2" cy="34.8" r="1.1" fill="#fff"/>
+    <ellipse cx="40" cy="46" rx="4.6" ry="5.8" fill="${ink}" opacity=".78"/>
+    <ellipse cx="40" cy="48.5" rx="2.4" ry="2.8" fill="#f2a0a8"/>
+    <circle cx="23" cy="45" r="4.6" fill="#f6b8c1" opacity=".9"/><circle cx="57" cy="45" r="4.6" fill="#f6b8c1" opacity=".9"/>
+    <path d="M27 58q4 3 8 0M45 58q4 3 8 0" fill="none" stroke="#cfc6e6" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="28" cy="24" r="2" fill="#fff" opacity=".9"/><circle cx="54" cy="27" r="1.6" fill="#fff" opacity=".8"/>
+  </svg>`;
+  return `<svg viewBox="0 0 80 80" aria-hidden="true">
+    <path d="M20 20L11 5l17 7M60 20l9-15-17 7" fill="${accent}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M14 42q-10 3-9 14 8 1 13-7zM66 42q10 3 9 14-8 1-13-7z" fill="${color}"/>
+    <path d="M16 70c-5-25 3-52 24-52s29 27 24 52l-8-6-8 6-8-6-8 6-8-6z" fill="${color}"/>
+    <ellipse cx="40" cy="57" rx="13" ry="10" fill="#fff" opacity=".48"/>
+    <path d="M29 51q11 5 22 0M29 59q11 5 22 0" fill="none" stroke="#fff" stroke-width="2.2" opacity=".65" stroke-linecap="round"/>
+    <circle cx="25" cy="28" r="3" fill="#fff" opacity=".55"/><circle cx="57" cy="34" r="4" fill="#fff" opacity=".42"/><circle cx="20" cy="43" r="2.4" fill="#fff" opacity=".5"/>
+    <circle cx="30" cy="35" r="6" fill="#fff"/><circle cx="50" cy="35" r="6" fill="#fff"/>
+    <circle cx="31" cy="36" r="2.8" fill="${ink}"/><circle cx="51" cy="36" r="2.8" fill="${ink}"/>
+    <circle cx="30" cy="34.6" r="1" fill="#fff"/><circle cx="50" cy="34.6" r="1" fill="#fff"/>
+    <path d="M27 47h26l-5 8-4-5-4 5-4-5-4 5z" fill="#fff"/>
+    <path d="M27 47q13 5 26 0" fill="none" stroke="${ink}" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+    <circle cx="20" cy="45" r="4.4" fill="#f6b8c1" opacity=".85"/><circle cx="60" cy="45" r="4.4" fill="#f6b8c1" opacity=".85"/>
+    <path d="M63 62q10 2 8 10-7 1-11-5z" fill="${accent}"/>
+  </svg>`;
 }
 function renderSkinDecor(){
   const wrap=$("skinDecor"); if(!wrap) return;
@@ -68,10 +114,10 @@ function renderSkinDecor(){
     : ["#ffffff","#e6ddf5","#d9ecf7","#fde8ee"];
   /* Peeking from screen edges / corners only: never behind item text. */
   const spots=[
-    [-5,3,44,-14],[93,1,38,12],[-6,20,40,10],[94,19,46,-12],
-    [-5,40,34,-8],[95,42,36,14],[-6,60,42,12],[93,62,40,-10],
-    [-5,80,38,-12],[94,82,44,10],[7,-4,34,8],[82,-4,32,-10],
-    [5,94,38,-8],[84,95,34,12],
+    [-6,2,56,-14],[92,0,48,12],[-7,19,50,10],[93,18,58,-12],
+    [-6,39,44,-8],[94,41,46,14],[-7,59,54,12],[92,61,52,-10],
+    [-6,79,50,-12],[93,81,56,10],[6,-5,44,8],[81,-5,42,-10],
+    [-6,90,48,-8],[94,90,44,12],
   ];
   spots.forEach(([x,y,size,rot],i)=>{
     const el=document.createElement("span");
@@ -79,7 +125,7 @@ function renderSkinDecor(){
     el.style.left=x+"%"; el.style.top=y+"%";
     el.style.width=size+"px"; el.style.height=size+"px";
     el.style.transform=`rotate(${rot}deg)`;
-    el.innerHTML=characterSvg(skin.character,colors[i%colors.length]);
+    el.innerHTML=characterSvg(skin.character,colors[i%colors.length],i);
     wrap.appendChild(el);
   });
 }
@@ -132,7 +178,7 @@ function loadState(){
 }
 let state = loadState();
 let manualStoreId = state.settings.selectedStoreId;
-let recStoreId = state.settings.selectedStoreId;
+let recDestId = state.settings.selectedStoreId;
 let registering = false;
 let checkedUndecided = new Set();
 let checkedRecs = new Set();
@@ -263,7 +309,7 @@ function renderTabs(){
     btn.innerHTML=`<span class="tab-icon" style="color:${type.ink}">${iconSvg(storeIcon(store))}</span><span class="tab-name">${esc(store.name)}</span><span class="tab-count">${remainingOf(store.id).length}</span>`;
     btn.addEventListener("click",()=>{
       state.settings.selectedStoreId=store.id;
-      manualStoreId=store.id; recStoreId=store.id;
+      manualStoreId=store.id; recDestId=store.id;
       checkedUndecided.clear(); checkedRecs.clear();
       render();
       btn.scrollIntoView({behavior:"smooth",inline:"nearest",block:"nearest"});
@@ -407,26 +453,32 @@ function recommendations(sourceStoreId){
 function renderRecommendations(){
   const wrap=$("recList"); wrap.innerHTML="";
   const isUndecided=state.settings.selectedStoreId==="undecided";
-  if(!state.stores.some(s=>s.id===recStoreId)) recStoreId=state.settings.selectedStoreId;
-  const sourceId=isUndecided ? "undecided" : recStoreId;
-  const recs=recommendations(sourceId);
-  $("recSortActions").hidden=!isUndecided;
+  if(!state.stores.some(s=>s.id===recDestId)) recDestId=state.settings.selectedStoreId;
+  /* Destination pulldown: in a store tab it defaults to that store (set on tab
+     switch); chips are that destination store's recommendations and tapping
+     adds to the destination. In the undecided tab the pulldown is hidden and
+     checked chips are sorted with the manual/auto buttons below instead. */
+  const destId=isUndecided ? "undecided" : recDestId;
+  const recs=recommendations(destId);
+  const sortActions=$("recSortActions");
+  sortActions.hidden=!isUndecided;
+  sortActions.style.display=isUndecided ? "flex" : "none";
   const recWrap=$("recStoreWrap");
   if(recWrap){
     recWrap.hidden=isUndecided;
+    recWrap.style.display=isUndecided ? "none" : "";
     const select=$("recStoreSelect");
-    const current=select.value;
-    select.innerHTML=state.stores.filter(s=>s.id!=="undecided")
-      .map(s=>`<option value="${s.id}">${esc(s.name)}のおすすめ</option>`).join("");
-    select.value=state.stores.some(s=>s.id===recStoreId && s.id!=="undecided")
-      ? recStoreId : (state.settings.selectedStoreId!=="undecided" ? state.settings.selectedStoreId : (state.stores[1]?.id||"undecided"));
-    recStoreId=select.value;
+    select.innerHTML=state.stores
+      .map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
+    select.value=state.stores.some(s=>s.id===recDestId)
+      ? recDestId : state.settings.selectedStoreId;
+    recDestId=select.value;
   }
   const note=$("recNote");
   if(note){
     note.textContent=isUndecided
       ? "チェックして、下のボタンでお店へ仕分けできるよ。"
-      : "タップすると「"+storeById(recStoreId).name+"」に追加されるよ。";
+      : "タップすると、追加先の「"+storeById(recDestId).name+"」に入るよ。";
   }
   if(!recs.length){
     wrap.innerHTML=`<div class="rec-empty">おすすめはまだないよ。★を付けるとここに出るよ。</div>`;
@@ -436,15 +488,15 @@ function renderRecommendations(){
     const chip=document.createElement("button");
     chip.type="button";
     chip.className="rec-chip"+(checkedRecs.has(rec.key)?" selected":"");
-    const storeName=isUndecided?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
+    const storeName=(isUndecided || recDestId==="undecided")?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
     chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
     chip.addEventListener("click",()=>{
       if(isUndecided){
         checkedRecs.has(rec.key)?checkedRecs.delete(rec.key):checkedRecs.add(rec.key);
         renderRecommendations();
       }else{
-        addItem(rec.name,recStoreId);
-        showToast(rec.name+"を"+storeById(recStoreId).name+"に追加したよ");
+        addItem(rec.name,recDestId);
+        showToast(rec.name+"を"+storeById(recDestId).name+"に追加したよ");
       }
     });
     wrap.appendChild(chip);
@@ -677,7 +729,7 @@ function wireTypeGrid(get,set){
     });
   });
 }
-function openAddStore(){
+function openAddStore(returnToSettings=false){
   let type="supermarket";
   let icon=STORE_TYPES[type].icon;
   openSheet("お店を追加",`
@@ -692,8 +744,9 @@ function openAddStore(){
     if(!name){showToast("店舗名を入れてね");return;}
     const store={id:uid(),name,type,icon};
     state.stores.push(store);
-    state.settings.selectedStoreId=store.id; manualStoreId=store.id; recStoreId=store.id;
-    closeSheet(); render(); showToast(name+"を追加したよ");
+    state.settings.selectedStoreId=store.id; manualStoreId=store.id; recDestId=store.id;
+    render(); showToast(name+"を追加したよ");
+    if(returnToSettings) openSettings(); else closeSheet();
   });
   setTimeout(()=>$("newStoreName")?.focus(),60);
 }
@@ -722,10 +775,11 @@ function openSettings(){
   openSheet("設定・編集",`
     <div class="field">スキン
       <div class="skin-row">${Object.entries(SKINS).map(([key,s])=>
-        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.label}</button>`).join("")}
+        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
       </div>
     </div>
     <div class="field">お店
+      <button type="button" class="primary-btn" id="settingsAddStoreBtn">＋ お店を追加</button>
       ${state.stores.filter(s=>s.id!=="undecided").map(s=>{
         const t=typeOf(s);
         return `<div class="store-manage-row" style="--type-bg:${t.bg}">
@@ -735,7 +789,9 @@ function openSettings(){
         </div>`;
       }).join("")}
     </div>
-    <p class="note">おつかいメモ バージョン0.1<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.2<br>データはこの端末の中だけに保存されるよ。</p>`);
+  const addStoreInSettings=$("settingsAddStoreBtn");
+  if(addStoreInSettings) addStoreInSettings.addEventListener("click",()=>openAddStore(true));
   document.querySelectorAll("[data-skin]").forEach(btn=>{
     btn.addEventListener("click",()=>{state.settings.skin=btn.dataset.skin;render();openSettings();});
   });
@@ -793,12 +849,89 @@ function closePhotoViewer(){
   photoViewerItemId=null;
 }
 
+
+/* ---------- quick-add sheet (round + button) ---------- */
+function openAddItemSheet(){
+  let destId="undecided"; /* default destination is always 未定 */
+  let mode="manual";
+  openSheet("新しい項目を追加",`
+    <label class="field">追加先のお店
+      <select id="quickDestSelect">
+        ${state.stores.map(s=>`<option value="${s.id}" ${s.id===destId?"selected":""}>${esc(s.name)}</option>`).join("")}
+      </select>
+    </label>
+    <div class="segmented" role="group" aria-label="追加のしかた">
+      <button type="button" id="quickManualTab" class="segmented-btn selected">手入力</button>
+      <button type="button" id="quickRecTab" class="segmented-btn">おすすめ</button>
+    </div>
+    <form id="quickManualForm" class="manual-form">
+      <input id="quickManualInput" class="manual-input" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done">
+      <button class="add-btn" type="submit">＋追加</button>
+    </form>
+    <div id="quickRecPanel" hidden>
+      <p class="note" id="quickRecNote"></p>
+      <div id="quickRecList" class="rec-list quick-rec-list"></div>
+    </div>
+    <p class="note">追加先を変えると、そのお店のおすすめが出るよ。続けて追加できるよ。</p>`);
+  const drawRecs=()=>{
+    const wrap=$("quickRecList"); if(!wrap) return;
+    const note=$("quickRecNote");
+    if(note) note.textContent="タップすると、追加先の「"+storeById(destId).name+"」に入るよ。";
+    const recs=recommendations(destId);
+    wrap.innerHTML="";
+    if(!recs.length){
+      wrap.innerHTML=`<div class="rec-empty">おすすめはまだないよ。★を付けるとここに出るよ。</div>`;
+      return;
+    }
+    for(const rec of recs){
+      const chip=document.createElement("button");
+      chip.type="button"; chip.className="rec-chip";
+      const storeName=destId==="undecided"?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
+      chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
+      chip.addEventListener("click",()=>{
+        addItem(rec.name,destId);
+        showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
+        drawRecs();
+      });
+      wrap.appendChild(chip);
+    }
+  };
+  const setMode=(next)=>{
+    mode=next;
+    $("quickManualTab").classList.toggle("selected",mode==="manual");
+    $("quickRecTab").classList.toggle("selected",mode==="rec");
+    $("quickManualForm").hidden=mode!=="manual";
+    $("quickManualForm").style.display=mode==="manual" ? "" : "none";
+    $("quickRecPanel").hidden=mode!=="rec";
+    if(mode==="rec") drawRecs();
+    else setTimeout(()=>$("quickManualInput")?.focus(),40);
+  };
+  $("quickDestSelect").addEventListener("change",(e)=>{
+    destId=e.target.value;
+    $("quickManualInput").placeholder=destId==="undecided" ? "買うものを入れる" : storeById(destId).name+"で買うものを入れる";
+    if(mode==="rec") drawRecs();
+  });
+  $("quickManualTab").addEventListener("click",()=>setMode("manual"));
+  $("quickRecTab").addEventListener("click",()=>setMode("rec"));
+  $("quickManualForm").addEventListener("submit",(e)=>{
+    e.preventDefault();
+    const input=$("quickManualInput");
+    const name=input.value.trim();
+    if(!name) return;
+    addItem(name,destId);
+    input.value="";
+    showToast(name+"を"+storeById(destId).name+"に追加したよ");
+    input.focus();
+  });
+  setMode("manual");
+}
+
 /* ---------- events ---------- */
 document.querySelectorAll(".size-switch button").forEach(btn=>{
   btn.addEventListener("click",()=>{state.settings.size=btn.dataset.size;render();});
 });
-$("addStoreBtn").addEventListener("click",openAddStore);
 $("settingsBtn").addEventListener("click",openSettings);
+$("addItemFab").addEventListener("click",openAddItemSheet);
 $("historyAllBtn").addEventListener("click",()=>openHistory({todayOnly:false}));
 $("todayHistoryBtn").addEventListener("click",()=>openHistory({todayOnly:true}));
 $("registerBtn").addEventListener("click",registerPass);
@@ -806,7 +939,7 @@ $("sheetClose").addEventListener("click",closeSheet);
 $("sheetBackdrop").addEventListener("click",(e)=>{if(e.target.id==="sheetBackdrop")closeSheet();});
 $("favToggle").addEventListener("click",()=>{state.settings.showFav=!state.settings.showFav;render();});
 $("pastToggle").addEventListener("click",()=>{state.settings.showPast=!state.settings.showPast;render();});
-$("recStoreSelect").addEventListener("change",(e)=>{recStoreId=e.target.value;renderRecommendations();});
+$("recStoreSelect").addEventListener("change",(e)=>{recDestId=e.target.value;renderRecommendations();});
 function wireFold(btnId,bodyId){
   $(btnId).addEventListener("click",()=>{
     const body=$(bodyId);
