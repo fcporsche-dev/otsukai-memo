@@ -195,3 +195,125 @@ button{cursor:pointer}
   .store-tab{min-width:58px}.register-btn{font-size:15.5px}
   .today-history-btn{padding:0 9px;font-size:12.5px}
 }
+
+/* ===== v0.1 fixes ===== */
+/* 1. Fixed viewport: only the item list scrolls. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
+.app{
+  height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;position:relative;z-index:1;
+  padding-top:calc(10px + env(safe-area-inset-top));
+}
+.panel{flex:1 1 auto;min-height:0;overflow:hidden}
+.item-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.add-area,.register-row,.list-toolbar,.sort-bar{flex:0 0 auto}
+
+/* Skin character pattern: edges only, never interactive, never over text flow. */
+.skin-decor{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.skin-char{position:absolute;display:block;opacity:.88;filter:drop-shadow(0 3px 5px rgba(60,90,60,.16))}
+.skin-char svg{width:100%;height:100%;display:block}
+
+/* 2. Remaining number only, slightly larger. */
+.remaining-count{font-size:32px;line-height:1;vertical-align:-3px}
+
+/* 7. Folder tabs connected to panel: no boundary line, rounded junction. */
+.tabs-wrap{position:relative;z-index:2;margin-bottom:-13px;padding:0 2px}
+.store-tabs{padding:0}
+.store-tab{
+  border:none;border-radius:16px 16px 0 0;top:0;opacity:.78;
+  padding:7px 8px 7px;box-shadow:none;
+}
+.store-tab.selected{
+  opacity:1;padding-bottom:19px;margin-bottom:-1px;
+  border-radius:16px 16px 0 0;box-shadow:0 -4px 12px rgba(60,90,60,.10);
+}
+.add-store-btn{border:none;border-radius:16px 16px 0 0;height:54px;background:rgba(255,255,255,.72)}
+.panel{
+  border:none;border-radius:18px 18px 24px 24px;
+  padding-top:22px;position:relative;z-index:1;
+}
+.tab-svg{width:25px;height:25px;display:block}
+.store-tab .tab-icon{line-height:0}
+.picker-icon{display:inline-flex;flex:0 0 auto}
+.picker-icon .tab-svg{width:27px;height:27px}
+.type-option .type-icon{line-height:0}
+.type-option .tab-svg{width:28px;height:28px}
+.icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.icon-option{
+  border:1px solid var(--line);background:#fff;border-radius:13px;padding:7px 2px;
+  display:flex;align-items:center;justify-content:center;color:#5b7263;
+}
+.icon-option .tab-svg{width:27px;height:27px}
+.icon-option.selected{outline:2px solid var(--panel-ink);background:#f2faec;color:var(--panel-ink)}
+
+/* 3+6. Cart icon and compact right-side controls (< right half). */
+.item-row{gap:5px;padding:8px 7px}
+.basket-btn{width:38px;height:40px;padding:3px;color:#9aa79f;filter:none;opacity:1}
+.basket-btn .cart-svg{width:100%;height:100%;display:block}
+.basket-btn.on{color:var(--orange)}
+.basket-btn.on .cart-svg{filter:drop-shadow(0 2px 5px rgba(239,125,26,.35))}
+.item-name{flex:1 1 auto;min-width:0}
+.row-controls{
+  flex:0 1 auto;max-width:47%;margin-left:auto;
+  display:flex;align-items:center;gap:1px;
+}
+.star-btn{width:30px;padding:1px 0}
+.star-btn .star{font-size:21px}
+.star-btn .star-label{font-size:8.5px}
+.qty{gap:1px}
+.qty button{width:22px;height:27px;border-radius:8px;padding:0}
+.qty .qty-num{min-width:15px;font-size:14px}
+.row-icon-btn{width:24px;height:30px;font-size:15px}
+.row-icon-btn.trash{width:22px;font-size:13px}
+.row-icon-btn.camera{width:24px;font-size:16px}
+.size-large .item-row{padding:11px 7px}
+.size-large .basket-btn{width:42px;height:44px}
+.size-large .star-btn{width:32px}
+.size-large .qty button{width:24px;height:29px}
+.size-large .row-icon-btn{width:26px}
+.size-small .basket-btn{width:32px;height:34px}
+.size-small .star-btn{width:27px}
+.size-small .qty button{width:20px;height:24px}
+.size-small .row-icon-btn{width:22px;height:26px}
+@media (max-width:380px){
+  .remaining-count{font-size:29px}
+  .row-controls{max-width:49%}
+  .star-btn{width:27px}
+  .qty button{width:20px}
+  .qty .qty-num{min-width:13px}
+  .row-icon-btn{width:22px}
+  .row-icon-btn.trash{width:20px}
+  .row-icon-btn.camera{width:22px}
+  .basket-btn{width:34px}
+}
+
+/* 5. Recommendation pulldown + filled ON toggles. */
+.rec-toggles{align-items:center}
+.rec-store-wrap{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--panel-ink)}
+.rec-store-wrap[hidden]{display:none}
+.rec-store-select{
+  border:1px solid rgba(47,107,53,.4);background:#fff;border-radius:999px;
+  padding:6px 26px 6px 11px;font-size:12.5px;font-weight:750;color:var(--panel-ink);max-width:190px;
+}
+.rec-note{margin:0 2px 7px;font-size:11.5px;color:var(--muted)}
+.mini-toggle{transition:background .15s,color .15s,border-color .15s}
+.mini-toggle.on{
+  background:var(--panel-ink);border-color:var(--panel-ink);color:#fff;
+  box-shadow:0 2px 7px rgba(47,107,53,.28);
+}
+
+/* 4. Dynamic register-pass flight from each item row. */
+.fly-layer{position:fixed;inset:0;z-index:85;pointer-events:none;overflow:hidden}
+.fly-item{
+  position:fixed;display:flex;align-items:center;gap:7px;
+  background:#fff;border:2px solid rgba(239,125,26,.55);border-radius:15px;
+  padding:9px 12px;font-weight:750;color:var(--ink);
+  box-shadow:0 12px 28px rgba(60,90,60,.24);white-space:nowrap;overflow:hidden;
+  transform-origin:center;opacity:1;
+  transition:transform .62s cubic-bezier(.45,-.08,.25,1),opacity .62s ease;
+}
+.fly-item .fly-cart{width:30px;height:30px;color:var(--orange);flex:0 0 auto}
+.item-row.registering-out{opacity:.25;transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .fly-item,.item-row{transition-duration:.01ms}
+}
