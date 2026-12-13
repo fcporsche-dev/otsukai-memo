@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.2 - data stays on this device only. */
+/* おつかいメモ v0.3 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -179,6 +179,7 @@ function loadState(){
 let state = loadState();
 let manualStoreId = state.settings.selectedStoreId;
 let recDestId = state.settings.selectedStoreId;
+let manualQty = 1;
 let registering = false;
 let checkedUndecided = new Set();
 let checkedRecs = new Set();
@@ -190,7 +191,7 @@ const photoCache = new Map();
 
 function save(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-  catch(e){ showToast("保存できませんでした。写真や項目を減らしてみてください"); }
+  catch(e){ showToast("保存できませんでした。写真や項目を減らしてみてください",3000); }
 }
 const storeById = (id) => state.stores.find(s=>s.id===id) || state.stores[0];
 const selectedStore = () => storeById(state.settings.selectedStoreId);
@@ -207,10 +208,10 @@ function setFavorite(name,storeId,on){
     if(item.name===name && item.storeId===storeId) item.favorite = on;
   }
 }
-function showToast(text){
+function showToast(text,ms=1000){
   const t=$("toast"); t.textContent=text; t.hidden=false;
   clearTimeout(showToast._timer);
-  showToast._timer=setTimeout(()=>{t.hidden=true;},2400);
+  showToast._timer=setTimeout(()=>{t.hidden=true;},ms);
 }
 
 /* ---------- IndexedDB photos ---------- */
@@ -297,6 +298,24 @@ function render(){
     ? "おすすめ追加（チェックして仕分け）" : "おすすめ追加（タップで追加）";
   save();
 }
+function selectStore(storeId,{scrollTab=true}={}){
+  if(!state.stores.some(s=>s.id===storeId)) return;
+  state.settings.selectedStoreId=storeId;
+  manualStoreId=storeId; recDestId=storeId;
+  checkedUndecided.clear(); checkedRecs.clear();
+  render();
+  if(scrollTab) ensureTabVisible(storeId);
+}
+/* Scroll only the tab bar itself (never the page/panel), instantly and
+   only as far as needed, so dragging/selecting tabs does not jump. */
+function ensureTabVisible(storeId){
+  const nav=$("storeTabs");
+  const btn=[...nav.children].find(b=>b.dataset.storeId===storeId);
+  if(!btn) return;
+  const left=btn.offsetLeft, right=left+btn.offsetWidth;
+  if(left<nav.scrollLeft) nav.scrollLeft=Math.max(0,left-4);
+  else if(right>nav.scrollLeft+nav.clientWidth) nav.scrollLeft=right-nav.clientWidth+4;
+}
 function renderTabs(){
   const nav=$("storeTabs"); nav.innerHTML="";
   for(const store of state.stores){
@@ -304,16 +323,16 @@ function renderTabs(){
     const btn=document.createElement("button");
     btn.type="button";
     btn.className="store-tab"+(store.id===state.settings.selectedStoreId?" selected":"");
+    btn.dataset.storeId=store.id;
     btn.style.setProperty("--tab-bg",type.bg);
     btn.style.setProperty("--tab-ink",type.ink);
     btn.innerHTML=`<span class="tab-icon" style="color:${type.ink}">${iconSvg(storeIcon(store))}</span><span class="tab-name">${esc(store.name)}</span><span class="tab-count">${remainingOf(store.id).length}</span>`;
+    btn.setAttribute("aria-label",store.name+"（長押しで並べ替え）");
     btn.addEventListener("click",()=>{
-      state.settings.selectedStoreId=store.id;
-      manualStoreId=store.id; recDestId=store.id;
-      checkedUndecided.clear(); checkedRecs.clear();
-      render();
-      btn.scrollIntoView({behavior:"smooth",inline:"nearest",block:"nearest"});
+      if(Date.now()<suppressTabClickUntil) return;
+      selectStore(store.id);
     });
+    wireTabDrag(btn);
     nav.appendChild(btn);
   }
 }
@@ -324,9 +343,10 @@ function itemRow(item){
   const fav=isFavorite(item.name,item.storeId);
   const hasPhoto=!!item.photoId;
   const undecided=state.settings.selectedStoreId==="undecided" && !item.inBasket;
+  /* Cart check button sits at the right end (easiest to tap);
+     star/quantity/trash/pen/camera stay compact in the middle. */
   row.innerHTML=`
     ${undecided?`<input class="sort-check" type="checkbox" aria-label="仕分け対象" ${checkedUndecided.has(item.id)?"checked":""}>`:""}
-    <button type="button" class="basket-btn ${item.inBasket?"on":""}" aria-label="カートに入れる・戻す">${cartSvg()}</button>
     <span class="item-name">${esc(item.name)}</span>
     <span class="row-controls">
     <button type="button" class="star-btn ${fav?"on":""}" aria-label="よく買うもの">
@@ -340,7 +360,8 @@ function itemRow(item){
     <button type="button" class="row-icon-btn trash" aria-label="削除">🗑</button>
     <button type="button" class="row-icon-btn pen" aria-label="編集">✎</button>
     <button type="button" class="row-icon-btn camera ${hasPhoto?"has-photo":""}" aria-label="写真">📷</button>
-    </span>`;
+    </span>
+    <button type="button" class="basket-btn ${item.inBasket?"on":""}" aria-label="カートに入れる">${cartSvg()}</button>`;
   const check=row.querySelector(".sort-check");
   if(check) check.addEventListener("change",()=>{
     check.checked?checkedUndecided.add(item.id):checkedUndecided.delete(item.id);
@@ -356,6 +377,7 @@ function itemRow(item){
   row.querySelector('[data-act="plus"]').addEventListener("click",()=>{item.qty++;render();});
   row.querySelector(".trash").addEventListener("click",()=>deleteItem(item));
   row.querySelector(".pen").addEventListener("click",()=>openEditItem(item));
+  row.querySelector(".item-name").addEventListener("click",()=>openEditItem(item));
   row.querySelector(".camera").addEventListener("click",()=>{
     if(item.photoId) openPhotoViewer(item);
     else { photoTargetItemId=item.id; $("photoInput").click(); }
@@ -370,16 +392,56 @@ function renderList(){
   const remaining=remainingOf(storeId);
   const basket=basketOf(storeId);
   if(!remaining.length && !basket.length){
-    list.innerHTML=`<div class="empty-note">まだ何も入っていないよ。<br>下の「おすすめ追加」か「手入力追加」から入れてね。</div>`;
+    list.innerHTML=`<div class="empty-note">まだ何も入っていないよ。<br>下の手入力か、丸い＋ボタンから入れてね。</div>`;
   }
   for(const item of remaining) list.appendChild(itemRow(item));
   if(basket.length){
     const divider=document.createElement("div");
-    divider.className="basket-divider"; divider.textContent="かごの中";
+    divider.className="basket-divider"; divider.textContent="かごの中（"+basket.length+"点）";
     list.appendChild(divider);
-    for(const item of basket) list.appendChild(itemRow(item));
+    /* Basket items: small compact chips lined up and wrapped.
+       Tap a chip to see its detail and return it to the list. */
+    const chips=document.createElement("div");
+    chips.className="basket-chips";
+    for(const item of basket){
+      const chip=document.createElement("button");
+      chip.type="button";
+      chip.className="basket-chip";
+      chip.dataset.itemId=item.id;
+      chip.setAttribute("aria-label",item.name+"の詳細を見る");
+      chip.innerHTML=`<span class="basket-chip-cart">${cartSvg("basket-chip-svg")}</span><span class="basket-chip-name">${esc(item.name)}</span>${item.qty>1?`<span class="basket-chip-qty">×${item.qty}</span>`:""}`;
+      chip.addEventListener("click",()=>openBasketDetail(item));
+      chips.appendChild(chip);
+    }
+    list.appendChild(chips);
   }
   renderSortBar();
+}
+async function openBasketDetail(item){
+  const store=storeById(item.storeId);
+  openSheet(item.name,`
+    <div class="basket-detail">
+      <p class="basket-detail-meta">${esc(store.name)}・${item.qty}点${isFavorite(item.name,item.storeId)?"・★よく買う":""}</p>
+      ${item.photoId?`<img id="basketDetailPhoto" class="basket-detail-photo" alt="${esc(item.name)}の写真">`:""}
+      <button type="button" class="primary-btn" id="basketReturnBtn">リストに戻す</button>
+      <button type="button" class="sub-btn" id="basketEditBtn">編集する</button>
+    </div>`);
+  $("basketReturnBtn").addEventListener("click",()=>{
+    item.inBasket=false;
+    closeSheet(); render();
+    showToast(item.name+"をリストに戻したよ");
+  });
+  $("basketEditBtn").addEventListener("click",()=>openEditItem(item));
+  if(item.photoId){
+    let dataUrl=photoCache.get(item.photoId);
+    if(!dataUrl){
+      try{ dataUrl=await photoDb("readonly",s=>s.get(item.photoId)); }catch(e){}
+      if(dataUrl) photoCache.set(item.photoId,dataUrl);
+    }
+    const img=$("basketDetailPhoto");
+    if(img && dataUrl) img.src=dataUrl;
+    else if(img) img.remove();
+  }
 }
 function renderSortBar(){
   const bar=$("sortBar");
@@ -635,7 +697,7 @@ function registerPass(){
   const tx=target.left+target.width/2, ty=target.top+target.height/2;
   const layer=$("flyLayer");
   layer.innerHTML="";
-  const rows=[...document.querySelectorAll(".item-row.in-basket")];
+  const rows=[...document.querySelectorAll(".basket-chip")];
   const sources=rows.length ? rows : [$("itemList")];
   const clones=sources.map((row,i)=>{
     const rect=row.getBoundingClientRect();
@@ -789,7 +851,7 @@ function openSettings(){
         </div>`;
       }).join("")}
     </div>
-    <p class="note">おつかいメモ バージョン0.2<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.4<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
   const addStoreInSettings=$("settingsAddStoreBtn");
   if(addStoreInSettings) addStoreInSettings.addEventListener("click",()=>openAddStore(true));
   document.querySelectorAll("[data-skin]").forEach(btn=>{
@@ -852,27 +914,39 @@ function closePhotoViewer(){
 
 /* ---------- quick-add sheet (round + button) ---------- */
 function openAddItemSheet(){
-  let destId="undecided"; /* default destination is always 未定 */
-  let mode="manual";
+  /* Opened from a store tab, items go to that store by default;
+     opened from the 未定 tab, the default stays 未定. */
+  let destId=state.settings.selectedStoreId;
+  let quickQty=1;
+  let lastAddedDestId=null;
   openSheet("新しい項目を追加",`
     <label class="field">追加先のお店
       <select id="quickDestSelect">
         ${state.stores.map(s=>`<option value="${s.id}" ${s.id===destId?"selected":""}>${esc(s.name)}</option>`).join("")}
       </select>
     </label>
-    <div class="segmented" role="group" aria-label="追加のしかた">
-      <button type="button" id="quickManualTab" class="segmented-btn selected">手入力</button>
-      <button type="button" id="quickRecTab" class="segmented-btn">おすすめ</button>
+    <div class="field">手入力
+      <form id="quickManualForm" class="manual-form">
+        <input id="quickManualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done">
+        <span class="entry-qty" aria-label="個数">
+          <button type="button" id="quickQtyMinus" aria-label="個数を減らす">－</button>
+          <span id="quickQtyNum" class="entry-qty-num">1</span>
+          <button type="button" id="quickQtyPlus" aria-label="個数を増やす">＋</button>
+        </span>
+        <button class="add-btn" type="submit">＋追加</button>
+      </form>
     </div>
-    <form id="quickManualForm" class="manual-form">
-      <input id="quickManualInput" class="manual-input" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done">
-      <button class="add-btn" type="submit">＋追加</button>
-    </form>
-    <div id="quickRecPanel" hidden>
+    <div class="field">おすすめ
       <p class="note" id="quickRecNote"></p>
       <div id="quickRecList" class="rec-list quick-rec-list"></div>
     </div>
-    <p class="note">追加先を変えると、そのお店のおすすめが出るよ。続けて追加できるよ。</p>`);
+    <p class="note">追加先を変えると、そのお店のおすすめが出るよ。続けて追加できて、閉じると追加したお店のタブが開くよ。</p>`,
+    ()=>{
+      /* Closing after adding to another tab shows that tab. */
+      if(lastAddedDestId && lastAddedDestId!==state.settings.selectedStoreId){
+        selectStore(lastAddedDestId);
+      }
+    });
   const drawRecs=()=>{
     const wrap=$("quickRecList"); if(!wrap) return;
     const note=$("quickRecNote");
@@ -890,40 +964,39 @@ function openAddItemSheet(){
       chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
       chip.addEventListener("click",()=>{
         addItem(rec.name,destId);
+        lastAddedDestId=destId;
         showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
         drawRecs();
       });
       wrap.appendChild(chip);
     }
   };
-  const setMode=(next)=>{
-    mode=next;
-    $("quickManualTab").classList.toggle("selected",mode==="manual");
-    $("quickRecTab").classList.toggle("selected",mode==="rec");
-    $("quickManualForm").hidden=mode!=="manual";
-    $("quickManualForm").style.display=mode==="manual" ? "" : "none";
-    $("quickRecPanel").hidden=mode!=="rec";
-    if(mode==="rec") drawRecs();
-    else setTimeout(()=>$("quickManualInput")?.focus(),40);
-  };
   $("quickDestSelect").addEventListener("change",(e)=>{
     destId=e.target.value;
     $("quickManualInput").placeholder=destId==="undecided" ? "買うものを入れる" : storeById(destId).name+"で買うものを入れる";
-    if(mode==="rec") drawRecs();
+    drawRecs();
   });
-  $("quickManualTab").addEventListener("click",()=>setMode("manual"));
-  $("quickRecTab").addEventListener("click",()=>setMode("rec"));
+  $("quickQtyMinus").addEventListener("click",()=>{
+    quickQty=Math.max(1,quickQty-1); $("quickQtyNum").textContent=quickQty;
+  });
+  $("quickQtyPlus").addEventListener("click",()=>{
+    quickQty=Math.min(99,quickQty+1); $("quickQtyNum").textContent=quickQty;
+  });
   $("quickManualForm").addEventListener("submit",(e)=>{
     e.preventDefault();
     const input=$("quickManualInput");
     const name=input.value.trim();
     if(!name) return;
-    addItem(name,destId);
-    input.value="";
+    addItem(name,destId,quickQty);
+    lastAddedDestId=destId;
+    input.value=""; quickQty=1; $("quickQtyNum").textContent="1";
     showToast(name+"を"+storeById(destId).name+"に追加したよ");
+    drawRecs();
     input.focus();
   });
-  setMode("manual");
+  $("quickManualInput").placeholder=destId==="undecided" ? "買うものを入れる" : storeById(destId).name+"で買うものを入れる";
+  drawRecs();
+  setTimeout(()=>$("quickManualInput")?.focus(),60);
 }
 
 /* ---------- events ---------- */
@@ -949,19 +1022,24 @@ function wireFold(btnId,bodyId){
   });
 }
 wireFold("recFoldBtn","recBody");
-wireFold("manualFoldBtn","manualBody");
 $("manualStoreBtn").addEventListener("click",()=>{
   openStorePicker("仕分け先のお店",null,(store)=>{
     manualStoreId=store.id; closeSheet(); renderManualSelector();
   });
+});
+$("manualQtyMinus").addEventListener("click",()=>{
+  manualQty=Math.max(1,manualQty-1); $("manualQtyNum").textContent=manualQty;
+});
+$("manualQtyPlus").addEventListener("click",()=>{
+  manualQty=Math.min(99,manualQty+1); $("manualQtyNum").textContent=manualQty;
 });
 $("manualForm").addEventListener("submit",(e)=>{
   e.preventDefault();
   const input=$("manualInput");
   const name=input.value.trim();
   if(!name) return;
-  addItem(name,manualStoreId);
-  input.value="";
+  addItem(name,manualStoreId,manualQty);
+  input.value=""; manualQty=1; $("manualQtyNum").textContent="1";
   showToast(name+"を"+storeById(manualStoreId).name+"に追加したよ");
   input.focus();
 });
@@ -1017,8 +1095,114 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
   closePhotoViewer(); render(); showToast("写真を消したよ");
 });
 
+/* Horizontal swipe on the item list switches to the adjacent store tab.
+   Vertical scrolling is left to the browser (touch-action:pan-y); swipes
+   starting on buttons/inputs/chips are ignored so taps keep working, and
+   the recommendations row (outside the list) keeps its own horizontal scroll. */
+(function wireTabSwipe(){
+  const list=$("itemList");
+  if(!list) return;
+  let startX=0,startY=0,startT=0,tracking=false;
+  list.addEventListener("touchstart",(e)=>{
+    tracking=false;
+    if(e.touches.length!==1) return;
+    if(e.target.closest("button,input,select,textarea,a,.basket-chip,.sort-check")) return;
+    const t=e.touches[0];
+    startX=t.clientX; startY=t.clientY; startT=Date.now(); tracking=true;
+  },{passive:true});
+  list.addEventListener("touchend",(e)=>{
+    if(!tracking) return;
+    tracking=false;
+    const t=e.changedTouches[0];
+    if(!t) return;
+    const dx=t.clientX-startX, dy=t.clientY-startY;
+    if(Date.now()-startT>700) return;
+    if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.8) return;
+    const idx=state.stores.findIndex(s=>s.id===state.settings.selectedStoreId);
+    const next=dx<0 ? idx+1 : idx-1; /* swipe left -> next tab, right -> previous */
+    if(next<0 || next>=state.stores.length) return;
+    selectStore(state.stores[next].id);
+  },{passive:true});
+  list.addEventListener("touchcancel",()=>{tracking=false;},{passive:true});
+})();
+
+/* ---------- tab bar: smooth manual scroll + long-press reorder ----------
+   A plain horizontal drag scrolls the tab bar itself (no page jump, no
+   conflict with list swipe). Holding a tab still for ~450ms lifts it;
+   moving then reorders the tabs live. All tabs are movable, including
+   未定. The new order is saved in state.stores, so it persists. */
+let suppressTabClickUntil=0;
+function wireTabDrag(btn){
+  let pointerId=null,startX=0,startScroll=0,longTimer=null;
+  let dragging=false,scrolled=false,dragOffsetX=0;
+  const nav=()=>$("storeTabs");
+  const cancelLong=()=>{ if(longTimer){clearTimeout(longTimer);longTimer=null;} };
+  btn.addEventListener("contextmenu",(e)=>e.preventDefault());
+  btn.addEventListener("pointerdown",(e)=>{
+    if(!btn.isConnected) return; /* stale tab from before a re-render */
+    if(e.button!==undefined && e.button!==0) return;
+    pointerId=e.pointerId; startX=e.clientX; startScroll=nav().scrollLeft;
+    dragging=false; scrolled=false;
+    cancelLong();
+    longTimer=setTimeout(()=>{
+      dragging=true; suppressTabClickUntil=Date.now()+600;
+      btn.classList.add("tab-dragging");
+      dragOffsetX=e.clientX-btn.getBoundingClientRect().left;
+      try{ btn.setPointerCapture(pointerId); }catch(err){}
+      if(navigator.vibrate) navigator.vibrate(12);
+    },450);
+  });
+  btn.addEventListener("pointermove",(e)=>{
+    if(e.pointerId!==pointerId) return;
+    const dx=e.clientX-startX;
+    if(!dragging){
+      if(Math.abs(dx)>8){
+        cancelLong(); scrolled=true;
+        suppressTabClickUntil=Date.now()+400;
+        nav().scrollLeft=startScroll-dx; /* smooth 1:1 tab-bar scroll */
+      }
+      return;
+    }
+    e.preventDefault();
+    /* Move the lifted tab among its siblings by pointer position. */
+    const siblings=[...nav().children];
+    for(const sib of siblings){
+      if(sib===btn) continue;
+      const r=sib.getBoundingClientRect();
+      const mid=r.left+r.width/2;
+      const btnIndex=siblings.indexOf(btn), sibIndex=siblings.indexOf(sib);
+      if(e.clientX<mid && btnIndex>sibIndex){ nav().insertBefore(btn,sib); break; }
+      if(e.clientX>mid && btnIndex<sibIndex){ nav().insertBefore(btn,sib.nextSibling); break; }
+    }
+    /* Keep the tab bar scrolled so the dragged tab stays visible. */
+    const navRect=nav().getBoundingClientRect();
+    if(e.clientX<navRect.left+36) nav().scrollLeft-=8;
+    else if(e.clientX>navRect.right-36) nav().scrollLeft+=8;
+  });
+  const finish=(e)=>{
+    if(e.pointerId!==pointerId) return;
+    cancelLong(); pointerId=null;
+    if(dragging){
+      dragging=false;
+      btn.classList.remove("tab-dragging");
+      suppressTabClickUntil=Date.now()+600;
+      const order=[...nav().children].map(b=>b.dataset.storeId);
+      state.stores.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+      render(); /* persists order + selected (last touched) tab */
+      ensureTabVisible(state.settings.selectedStoreId);
+      showToast("タブの順番を変えたよ");
+    }else if(scrolled){
+      suppressTabClickUntil=Date.now()+400;
+    }
+  };
+  btn.addEventListener("pointerup",finish);
+  btn.addEventListener("pointercancel",finish);
+}
+
 render();
-loadPhotos().then(render);
+/* Start on the last touched tab (persisted in settings) and show it. */
+ensureTabVisible(state.settings.selectedStoreId);
+loadPhotos().then(()=>{ render(); ensureTabVisible(state.settings.selectedStoreId); });
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{
     navigator.serviceWorker.register("./sw.js").catch(()=>{});

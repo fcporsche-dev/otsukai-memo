@@ -49,6 +49,19 @@
     </div>
 
     <section class="add-area" aria-label="追加">
+      <div class="manual-always">
+        <form id="manualForm" class="manual-form">
+          <input id="manualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done" aria-label="買うものを入力">
+          <span class="entry-qty" aria-label="個数">
+            <button type="button" id="manualQtyMinus" aria-label="個数を減らす">－</button>
+            <span id="manualQtyNum" class="entry-qty-num">1</span>
+            <button type="button" id="manualQtyPlus" aria-label="個数を増やす">＋</button>
+          </span>
+          <button class="add-btn" type="submit">＋追加</button>
+          <button id="manualStoreBtn" class="store-selector" type="button"></button>
+        </form>
+      </div>
+
       <div class="fold">
         <button id="recFoldBtn" class="fold-head" type="button" aria-expanded="false">
           <span id="recFoldLabel">おすすめ追加（タップで追加）</span><span class="fold-arrow">⌄</span>
@@ -70,18 +83,6 @@
         </div>
       </div>
 
-      <div class="fold">
-        <button id="manualFoldBtn" class="fold-head" type="button" aria-expanded="false">
-          <span>手入力追加</span><span class="fold-arrow">⌄</span>
-        </button>
-        <div id="manualBody" class="fold-body" hidden>
-          <form id="manualForm" class="manual-form">
-            <input id="manualInput" class="manual-input" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done">
-            <button id="manualStoreBtn" class="store-selector" type="button"></button>
-            <button class="add-btn" type="submit">＋追加</button>
-          </form>
-        </div>
-      </div>
     </section>
 
     <div class="register-row">
