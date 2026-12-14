@@ -56,6 +56,17 @@
       </div>
     </div>
 
+    <!-- Sorting is available only on the 未定 tab: check remaining items,
+         choose a destination store, then move them together. -->
+    <section id="sortBar" class="sort-bar" aria-label="未定の項目を仕分け" hidden>
+      <div class="sort-bar-main">
+        <label class="sort-destination-label" for="sortDestinationSelect">仕分け先</label>
+        <select id="sortDestinationSelect" class="sort-destination-select" aria-label="仕分け先のお店を選ぶ"></select>
+        <button id="sortMoveBtn" class="sort-move-btn" type="button" disabled>仕分けする</button>
+      </div>
+      <p id="sortStatus" class="sort-status" aria-live="polite"></p>
+    </section>
+
     <div class="list-wrap">
       <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
     </div>

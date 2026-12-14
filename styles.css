@@ -650,3 +650,62 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-y:hidden}
   filter:saturate(1.2) drop-shadow(0 2px 3px rgba(60,90,60,.25));
   opacity:1;
 }
+
+/* ===== v0.8: sorting only on the 未定 tab ===== */
+/* The bar is fixed above the scrolling list, so the register row stays
+   visible and only the list gives up height. */
+.sort-bar{
+  flex:0 0 auto;min-width:0;max-width:100%;
+  display:flex;flex-direction:column;gap:4px;
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(51,65,58,.14);border-radius:15px;
+  padding:8px;box-shadow:0 2px 8px rgba(60,90,60,.07);
+}
+.sort-bar-main{
+  display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;
+}
+.sort-destination-label{
+  flex:0 0 auto;font-size:13px;font-weight:850;color:var(--panel-ink);
+  white-space:nowrap;
+}
+.sort-destination-select{
+  flex:1 1 auto;min-width:0;max-width:100%;height:40px;
+  border:1px solid var(--line);border-radius:11px;background:#fff;
+  padding:0 30px 0 10px;font-size:15px;font-weight:750;
+}
+.sort-destination-select:disabled{color:var(--muted);background:#f3f5f1}
+.sort-move-btn{
+  flex:0 0 auto;min-width:0;height:40px;border:none;border-radius:11px;
+  padding:0 13px;background:#3d8b47;color:#fff;
+  font-size:14px;font-weight:850;white-space:nowrap;
+  box-shadow:0 3px 9px rgba(61,139,71,.28);
+}
+.sort-move-btn:disabled{
+  background:#a9bda9;box-shadow:none;cursor:default;
+}
+.sort-status{
+  margin:0;min-width:0;font-size:12px;line-height:1.35;color:var(--muted);
+  overflow-wrap:anywhere;
+}
+.item-row .sort-check{
+  flex:0 0 auto;width:24px;height:24px;margin:0;
+  accent-color:#3d8b47;cursor:pointer;
+}
+.item-row.sort-selected{
+  background:#f2faec;
+  outline:2px solid rgba(61,139,71,.45);outline-offset:-2px;
+}
+.size-small .item-row .sort-check{width:22px;height:22px}
+@media (max-width:380px){
+  .sort-bar{padding:7px}
+  .sort-bar-main{gap:6px}
+  .sort-destination-label{font-size:12.5px}
+  .sort-destination-select{height:38px;font-size:14px;padding-left:8px}
+  .sort-move-btn{height:38px;padding:0 10px;font-size:13.5px}
+  .item-row .sort-check{width:22px;height:22px}
+}
+@media (max-height:620px){
+  .sort-bar{gap:3px;padding:6px 7px}
+  .sort-destination-select,.sort-move-btn{height:36px}
+  .sort-status{font-size:11.5px}
+}

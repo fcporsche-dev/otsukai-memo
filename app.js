@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.7 - data stays on this device only. */
+/* おつかいメモ v0.8 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -245,6 +245,9 @@ let photoTargetItemId = null;
 let photoViewerItemId = null;
 let addDrawerOpen = false;
 let lastAddedDestId = null;
+/* v0.8: transient sorting selection for the 未定 tab only. */
+const sortSelectedIds = new Set();
+let sortDestinationId = null;
 const photoCache = new Map();
 
 function save(){
@@ -347,7 +350,7 @@ function render(){
   document.querySelectorAll(".size-switch button").forEach(b=>{
     b.classList.toggle("active",b.dataset.size===state.settings.size);
   });
-  renderSkinDecor(); renderTabs(); renderList(); renderRecommendations(); renderManualSelector(); renderRegister();
+  renderSkinDecor(); renderTabs(); renderSortBar(); renderList(); renderRecommendations(); renderManualSelector(); renderRegister();
   $("favToggle").textContent="★お気に入り "+(state.settings.showFav?"ON":"OFF");
   $("favToggle").classList.toggle("on",!!state.settings.showFav);
   $("pastToggle").textContent="◷過去購入 "+(state.settings.showPast?"ON":"OFF");
@@ -356,6 +359,7 @@ function render(){
 }
 function selectStore(storeId,{scrollTab=true}={}){
   if(!state.stores.some(s=>s.id===storeId)) return;
+  if(storeId!=="undecided") sortSelectedIds.clear();
   state.settings.selectedStoreId=storeId;
   manualStoreId=storeId; recDestId=storeId;
   render();
@@ -396,17 +400,83 @@ function renderTabs(){
     nav.appendChild(btn);
   }
 }
+/* ---------- sorting from the 未定 tab (v0.8) ---------- */
+function pruneSortSelection(){
+  const valid=new Set(remainingOf("undecided").map(item=>item.id));
+  for(const id of [...sortSelectedIds]){
+    if(!valid.has(id)) sortSelectedIds.delete(id);
+  }
+}
+function renderSortBar(){
+  const bar=$("sortBar");
+  if(!bar) return;
+  pruneSortSelection();
+  const onUndecided=state.settings.selectedStoreId==="undecided";
+  const remaining=remainingOf("undecided");
+  /* No sorting UI on ordinary store tabs. On 未定, hide the bar when
+     there is nothing left to sort; the empty note explains the state. */
+  bar.hidden=!onUndecided || !remaining.length;
+  if(bar.hidden) return;
+
+  const destinations=state.stores.filter(store=>store.id!=="undecided");
+  if(!destinations.some(store=>store.id===sortDestinationId)){
+    sortDestinationId=destinations[0]?.id || null;
+  }
+  const select=$("sortDestinationSelect");
+  select.innerHTML=destinations.length
+    ? destinations.map(store=>`<option value="${store.id}">${esc(store.name)}</option>`).join("")
+    : `<option value="">お店を追加してね</option>`;
+  select.value=sortDestinationId || "";
+  select.disabled=!destinations.length;
+
+  const count=sortSelectedIds.size;
+  const moveBtn=$("sortMoveBtn");
+  moveBtn.disabled=!count || !sortDestinationId;
+  moveBtn.textContent=count ? `${count}点を仕分けする` : "仕分けする";
+  $("sortStatus").textContent=!destinations.length
+    ? "仕分け先のお店がまだないよ。設定からお店を追加してね。"
+    : count
+      ? `${count}点選んでいるよ。仕分け先を選んで「仕分けする」を押してね。`
+      : "仕分けたい項目にチェックを入れてね。";
+}
+function moveCheckedUndecidedItems(){
+  pruneSortSelection();
+  const destination=state.stores.find(store=>store.id===sortDestinationId && store.id!=="undecided");
+  if(!destination || !sortSelectedIds.size){
+    renderSortBar();
+    return;
+  }
+  const moving=remainingOf("undecided").filter(item=>sortSelectedIds.has(item.id));
+  if(!moving.length){
+    sortSelectedIds.clear();
+    render();
+    return;
+  }
+  for(const item of moving){
+    item.storeId=destination.id;
+    item.order=state.orderSeq++;
+    item.favorite=isFavorite(item.name,destination.id);
+  }
+  sortSelectedIds.clear();
+  render();
+  showToast(`${moving.length}点を${destination.name}へ仕分けたよ`);
+}
 function itemRow(item){
   const row=document.createElement("div");
   row.className="item-row"+(item.inBasket?" in-basket":"");
   row.dataset.itemId=item.id;
   const fav=isFavorite(item.name,item.storeId);
   const hasPhoto=!!item.photoId;
+  const canSort=state.settings.selectedStoreId==="undecided" && item.storeId==="undecided" && !item.inBasket;
+  const sortChecked=canSort && sortSelectedIds.has(item.id);
+  if(sortChecked) row.classList.add("sort-selected");
   /* Cart check button sits at the right end (easiest to tap).
      Trash sits left of the star (v0.6 feedback); quantity and the
      photo icon stay compact after it. Name tap edits; photo icon
-     appears only when a photo is registered. */
+     appears only when a photo is registered. A sorting checkbox is
+     shown only for remaining items on the 未定 tab. */
   row.innerHTML=`
+    ${canSort?`<input type="checkbox" class="sort-check" ${sortChecked?"checked":""} aria-label="${esc(item.name)}を仕分け対象にする">`:""}
     <span class="item-name" role="button" aria-label="${esc(item.name)}を編集">${esc(item.name)}</span>
     <span class="row-controls">
     <button type="button" class="row-icon-btn trash" aria-label="削除">🗑</button>
@@ -421,6 +491,15 @@ function itemRow(item){
     ${hasPhoto?`<button type="button" class="row-icon-btn camera has-photo" aria-label="写真を見る">📷</button>`:""}
     </span>
     <button type="button" class="basket-btn ${item.inBasket?"on":""}" aria-label="カートに入れる">${cartSvg()}</button>`;
+  const sortCheck=row.querySelector(".sort-check");
+  if(sortCheck){
+    sortCheck.addEventListener("change",()=>{
+      if(sortCheck.checked) sortSelectedIds.add(item.id);
+      else sortSelectedIds.delete(item.id);
+      row.classList.toggle("sort-selected",sortCheck.checked);
+      renderSortBar();
+    });
+  }
   row.querySelector(".basket-btn").addEventListener("click",(e)=>toggleBasket(item,row,e.currentTarget));
   row.querySelector(".star-btn").addEventListener("click",()=>{
     setFavorite(item.name,item.storeId,!fav); render();
@@ -524,8 +603,8 @@ function renderRecommendations(){
   const wrap=$("recList"); wrap.innerHTML="";
   if(!state.stores.some(s=>s.id===recDestId)) recDestId=state.settings.selectedStoreId;
   /* One destination is shared by manual input and recommendations.
-     No sorting buttons anywhere: tapping adds the item first; sorting
-     afterwards is done by tapping the item name and changing its store. */
+     Tapping adds the item first; items left in 未定 can then be checked
+     and sorted together from the 未定 tab. */
   const destId=recDestId;
   const recs=recommendations(destId);
   const recWrap=$("recStoreWrap");
@@ -540,7 +619,7 @@ function renderRecommendations(){
   const note=$("recNote");
   if(note){
     note.textContent=destId==="undecided"
-      ? "タップすると未定に追加されるよ。仕分けは品名をタップして、お店を変えてね。"
+      ? "タップすると未定に追加されるよ。あとで未定タブでチェックして仕分けできるよ。"
       : "タップすると、追加先の「"+storeById(destId).name+"」に入るよ。";
   }
   if(!recs.length){
@@ -888,7 +967,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.7<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.8<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("exportBackupBtn").addEventListener("click",exportBackup);
   $("importBackupBtn").addEventListener("click",()=>$("importBackupInput").click());
   $("importBackupInput").addEventListener("change",(e)=>{
@@ -1062,6 +1141,11 @@ document.querySelectorAll(".size-switch button").forEach(btn=>{
   btn.addEventListener("click",()=>{state.settings.size=btn.dataset.size;render();});
 });
 $("settingsBtn").addEventListener("click",openSettings);
+$("sortDestinationSelect").addEventListener("change",(e)=>{
+  sortDestinationId=e.target.value || null;
+  renderSortBar();
+});
+$("sortMoveBtn").addEventListener("click",moveCheckedUndecidedItems);
 $("addItemFab").addEventListener("click",toggleAddDrawer);
 $("historyAllBtn").addEventListener("click",()=>openHistory({todayOnly:false}));
 $("todayHistoryBtn").addEventListener("click",()=>openHistory({todayOnly:true}));
