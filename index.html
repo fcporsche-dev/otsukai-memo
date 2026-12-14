@@ -21,8 +21,8 @@
   <header class="topbar">
     <h1 class="remaining">今日買うもの残り<span id="remainingCount" class="remaining-count">0</span>点</h1>
     <div class="top-actions">
-      <button id="historyAllBtn" class="icon-btn" type="button" aria-label="購入履歴">◷</button>
-      <button id="settingsBtn" class="icon-btn" type="button" aria-label="設定・編集">✎</button>
+      <button id="historyAllBtn" class="icon-btn top-icon-btn" type="button" aria-label="購入履歴"><span class="top-icon" aria-hidden="true">◷</span></button>
+      <button id="settingsBtn" class="icon-btn top-icon-btn" type="button" aria-label="設定・編集"><span class="top-icon" aria-hidden="true">✎</span></button>
     </div>
   </header>
 
@@ -40,8 +40,6 @@
         <button type="button" data-size="small">小</button>
       </div>
     </div>
-
-    <section id="sortBar" class="sort-bar" hidden></section>
 
     <div class="list-wrap">
       <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
@@ -76,10 +74,6 @@
           </div>
           <p id="recNote" class="rec-note"></p>
           <div id="recList" class="rec-list"></div>
-          <div id="recSortActions" class="rec-sort-actions" hidden>
-            <button id="recManualBtn" type="button" class="sub-btn">お店を選んで追加</button>
-            <button id="recAutoBtn" type="button" class="sub-btn">自動で振り分け</button>
-          </div>
         </div>
       </div>
 

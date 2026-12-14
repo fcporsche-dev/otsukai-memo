@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.3 - data stays on this device only. */
+/* おつかいメモ v0.5 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -27,6 +27,7 @@ const ICONS = {
   gift:{label:"プレゼント",body:'<rect x="9" y="19" width="30" height="9" fill="#fff"/><path d="M13 28v12h22V28M24 19v21"/><path d="M24 19a6 6 0 1 1 6-6c0 4-6 6-6 6zm0 0a6 6 0 1 0-6-6c0 4 6 6 6 6z" fill="#fff"/>'},
   egg:{label:"たまご",body:'<path d="M24 6c7 8 11 15 11 22a11 11 0 1 1-22 0c0-7 4-14 11-22z" fill="#fff"/><circle cx="24" cy="30" r="5.5"/>'},
   milk:{label:"牛乳",body:'<path d="M17 14l4-7h6l4 7v26H17z" fill="#fff"/><path d="M17 14h14M17 24h14"/>'},
+  food:{label:"食材",body:'<path d="M15 39c-3-8 1-17 9-21l5 5c-4 8-8 13-14 16z" fill="#f6a83b"/><path d="M24 18c-1-6 2-10 7-12-1 6-3 10-7 12zm1 1c2-5 6-8 11-8-2 5-6 8-11 8z" fill="#8fce7a"/><path d="M18 32l5-2M21 26l5-2" stroke="#c46a12"/><path d="M36 22c4 5 6 9 6 13a6.5 6.5 0 1 1-13 0c0-4 3-8 7-13z" fill="#fff"/><circle cx="36" cy="36" r="3.2" fill="#f2a71b" stroke="none"/>'},
 };
 const iconSvg=(id,cls="tab-svg")=>{
   const icon=ICONS[id]||ICONS.bag;
@@ -36,7 +37,7 @@ const cartSvg=(cls="cart-svg")=>iconSvg("cart",cls);
 
 const STORE_TYPES = {
   undecided:{label:"未定",icon:"question",bg:"#e9ebe7",ink:"#68736b"},
-  supermarket:{label:"スーパー",icon:"cart",bg:"#dff0d8",ink:"#2f6b35"},
+  supermarket:{label:"スーパー",icon:"food",bg:"#dff0d8",ink:"#2f6b35"},
   drugstore:{label:"ドラッグストア",icon:"pill",bg:"#dcecf7",ink:"#2e6384"},
   children:{label:"子供用品",icon:"baby",bg:"#f9e2e4",ink:"#9b4a58"},
   hundred:{label:"百均",icon:"coin",bg:"#f7ecc8",ink:"#85651d"},
@@ -52,6 +53,7 @@ const SKINS = {
   monster:{label:"怪獣",page:"#eef6e9",character:"monster"},
   robot:{label:"ロボット",page:"#eef3f8",character:"robot"},
   ghost:{label:"おばけ",page:"#f3f0fa",character:"ghost"},
+  chick:{label:"ひよこ",page:"#fff8e6",character:"chick"},
 };
 function characterSvg(kind,color,seed=0){
   const accents=["#f2a71b","#ef7d1a","#7fc8bc","#f2a0a8","#8fb6d9"];
@@ -74,7 +76,21 @@ function characterSvg(kind,color,seed=0){
     <path d="M16 48q-8 5-6 13M64 48q8 5 6 13" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
     <path d="M30 57v9M50 57v9" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
     <path d="M22 69h15M43 69h15" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="20" cy="18" r="1.7" fill="#fff" opacity=".8"/><circle cx="60" cy="18" r="1.7" fill="#fff" opacity=".8"/>
+    <circle cx="20" cy="18" r="1.7" fill="#fff" opacity=".8"/><circle cx="60" cy="18" r="1.7" fill="#fff" opacity=".8"/><path d="M40 62c-5-4-8-7-8-10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 3-3 6-8 10z" fill="#f2a0a8"/>
+  </svg>`;
+  if(kind==="chick") return `<svg viewBox="0 0 80 80" aria-hidden="true">
+    <path d="M40 12c-2-6 2-10 7-11-1 5-3 8-7 11zm0 0c-5-4-5-9-2-13 4 3 5 8 2 13z" fill="${accent}"/>
+    <ellipse cx="18" cy="48" rx="8" ry="13" transform="rotate(24 18 48)" fill="${color}"/>
+    <ellipse cx="62" cy="48" rx="8" ry="13" transform="rotate(-24 62 48)" fill="${color}"/>
+    <ellipse cx="40" cy="44" rx="24" ry="25" fill="${color}"/>
+    <ellipse cx="40" cy="55" rx="13" ry="11" fill="#fff" opacity=".55"/>
+    <circle cx="31" cy="38" r="3.6" fill="${ink}"/><circle cx="49" cy="38" r="3.6" fill="${ink}"/>
+    <circle cx="32.2" cy="36.8" r="1.1" fill="#fff"/><circle cx="50.2" cy="36.8" r="1.1" fill="#fff"/>
+    <path d="M34 44h12l-6 7z" fill="#ef7d1a"/><path d="M34 44q6 3 12 0" fill="none" stroke="#c46a12" stroke-width="1.8"/>
+    <circle cx="23" cy="46" r="4.6" fill="#f6b8c1" opacity=".9"/><circle cx="57" cy="46" r="4.6" fill="#f6b8c1" opacity=".9"/>
+    <path d="M18 66l7-5 6 6 6-5 6 6 6-5 7 5-3 8H21z" fill="#fff" stroke="#e8dcc8" stroke-width="1.6"/>
+    <path d="M31 74v4M49 74v4M25 79h12M43 79h12" stroke="#ef7d1a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="27" cy="25" r="2" fill="#fff" opacity=".75"/><circle cx="55" cy="29" r="1.6" fill="#fff" opacity=".7"/>
   </svg>`;
   if(kind==="ghost") return `<svg viewBox="0 0 80 80" aria-hidden="true">
     <path d="M18 70V38c0-14 10-25 22-25s22 11 22 25v32l-7.5-6.5L47 70l-7-6.5L33 70l-7.5-6.5z" fill="${color}" stroke="#d9d2ea" stroke-width="2"/>
@@ -86,7 +102,7 @@ function characterSvg(kind,color,seed=0){
     <ellipse cx="40" cy="48.5" rx="2.4" ry="2.8" fill="#f2a0a8"/>
     <circle cx="23" cy="45" r="4.6" fill="#f6b8c1" opacity=".9"/><circle cx="57" cy="45" r="4.6" fill="#f6b8c1" opacity=".9"/>
     <path d="M27 58q4 3 8 0M45 58q4 3 8 0" fill="none" stroke="#cfc6e6" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="28" cy="24" r="2" fill="#fff" opacity=".9"/><circle cx="54" cy="27" r="1.6" fill="#fff" opacity=".8"/>
+    <circle cx="28" cy="24" r="2" fill="#fff" opacity=".9"/><circle cx="54" cy="27" r="1.6" fill="#fff" opacity=".8"/><path d="M62 38l8-12" stroke="${accent}" stroke-width="3" stroke-linecap="round"/><path d="M71 18l1.8 3.8 4.2.6-3 3 .7 4.1-3.7-2-3.7 2 .7-4.1-3-3 4.2-.6z" fill="${accent}"/>
   </svg>`;
   return `<svg viewBox="0 0 80 80" aria-hidden="true">
     <path d="M20 20L11 5l17 7M60 20l9-15-17 7" fill="${accent}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
@@ -101,7 +117,7 @@ function characterSvg(kind,color,seed=0){
     <path d="M27 47h26l-5 8-4-5-4 5-4-5-4 5z" fill="#fff"/>
     <path d="M27 47q13 5 26 0" fill="none" stroke="${ink}" stroke-width="2" opacity=".35" stroke-linecap="round"/>
     <circle cx="20" cy="45" r="4.4" fill="#f6b8c1" opacity=".85"/><circle cx="60" cy="45" r="4.4" fill="#f6b8c1" opacity=".85"/>
-    <path d="M63 62q10 2 8 10-7 1-11-5z" fill="${accent}"/>
+    <path d="M63 62q10 2 8 10-7 1-11-5z" fill="${accent}"/><path d="M40 14c0-6 4-10 10-11-1 6-4 10-10 11zm0 0c-5-3-6-8-4-13 5 2 7 7 4 13z" fill="#7fc46a"/><circle cx="40" cy="15" r="3" fill="${accent}"/>
   </svg>`;
 }
 function renderSkinDecor(){
@@ -111,6 +127,7 @@ function renderSkinDecor(){
   if(!skin.character) return;
   const colors=skin.character==="monster" ? ["#8fce7a","#f2c14e","#7fc8bc","#f2a0a8"]
     : skin.character==="robot" ? ["#8fb6d9","#a8c8a2","#f2c14e","#c3b2e0"]
+    : skin.character==="chick" ? ["#ffd94d","#ffe27a","#ffc93c","#fff0a8"]
     : ["#ffffff","#e6ddf5","#d9ecf7","#fde8ee"];
   /* Peeking from screen edges / corners only: never behind item text. */
   const spots=[
@@ -140,7 +157,7 @@ const SEED_FAVORITES = {
 function seedState(){
   const stores = [
     {id:"undecided",name:"未定",type:"undecided",icon:"question"},
-    {id:uid(),name:"ハローズ",type:"supermarket",icon:"cart"},
+    {id:uid(),name:"ハローズ",type:"supermarket",icon:"food"},
     {id:uid(),name:"ひまわり",type:"drugstore",icon:"pill"},
     {id:uid(),name:"西松屋",type:"children",icon:"baby"},
     {id:uid(),name:"ダイソー",type:"hundred",icon:"coin"},
@@ -167,6 +184,10 @@ function loadState(){
     parsed.items ||= []; parsed.favorites ||= []; parsed.history ||= [];
     for(const store of parsed.stores){
       if(!store.icon || !ICONS[store.icon]) store.icon=(STORE_TYPES[store.type]||STORE_TYPES.other).icon;
+      /* v0.5: supermarket default changed cart/store -> food ingredients.
+         A deliberately chosen different icon is preserved; cart/store were
+         the old defaults and cannot be distinguished from a manual pick. */
+      if(store.type==="supermarket" && (store.icon==="cart" || store.icon==="store")) store.icon="food";
     }
     if(parsed.settings && !SKINS[parsed.settings.skin]) parsed.settings.skin="green";
     parsed.settings ||= {}; parsed.orderSeq ||= 1; parsed.basketSeq ||= 1;
@@ -181,8 +202,7 @@ let manualStoreId = state.settings.selectedStoreId;
 let recDestId = state.settings.selectedStoreId;
 let manualQty = 1;
 let registering = false;
-let checkedUndecided = new Set();
-let checkedRecs = new Set();
+let editItemId = null;
 let undoData = null;
 let undoTimer = null;
 let photoTargetItemId = null;
@@ -294,15 +314,13 @@ function render(){
   $("favToggle").classList.toggle("on",!!state.settings.showFav);
   $("pastToggle").textContent="◷過去購入 "+(state.settings.showPast?"ON":"OFF");
   $("pastToggle").classList.toggle("on",!!state.settings.showPast);
-  $("recFoldLabel").textContent = store.id==="undecided"
-    ? "おすすめ追加（チェックして仕分け）" : "おすすめ追加（タップで追加）";
+  $("recFoldLabel").textContent = "おすすめ追加（タップで追加）";
   save();
 }
 function selectStore(storeId,{scrollTab=true}={}){
   if(!state.stores.some(s=>s.id===storeId)) return;
   state.settings.selectedStoreId=storeId;
   manualStoreId=storeId; recDestId=storeId;
-  checkedUndecided.clear(); checkedRecs.clear();
   render();
   if(scrollTab) ensureTabVisible(storeId);
 }
@@ -342,12 +360,11 @@ function itemRow(item){
   row.dataset.itemId=item.id;
   const fav=isFavorite(item.name,item.storeId);
   const hasPhoto=!!item.photoId;
-  const undecided=state.settings.selectedStoreId==="undecided" && !item.inBasket;
   /* Cart check button sits at the right end (easiest to tap);
-     star/quantity/trash/pen/camera stay compact in the middle. */
+     star/quantity/trash stay compact in the middle. Name tap edits;
+     photo icon appears only when a photo is registered. */
   row.innerHTML=`
-    ${undecided?`<input class="sort-check" type="checkbox" aria-label="仕分け対象" ${checkedUndecided.has(item.id)?"checked":""}>`:""}
-    <span class="item-name">${esc(item.name)}</span>
+    <span class="item-name" role="button" aria-label="${esc(item.name)}を編集">${esc(item.name)}</span>
     <span class="row-controls">
     <button type="button" class="star-btn ${fav?"on":""}" aria-label="よく買うもの">
       <span class="star">${fav?"★":"☆"}</span>${fav?`<span class="star-label">よく買う</span>`:""}
@@ -357,16 +374,10 @@ function itemRow(item){
       <span class="qty-num">${item.qty}</span>
       <button type="button" data-act="plus" aria-label="個数を増やす">＋</button>
     </span>
+    ${hasPhoto?`<button type="button" class="row-icon-btn camera has-photo" aria-label="写真を見る">📷</button>`:""}
     <button type="button" class="row-icon-btn trash" aria-label="削除">🗑</button>
-    <button type="button" class="row-icon-btn pen" aria-label="編集">✎</button>
-    <button type="button" class="row-icon-btn camera ${hasPhoto?"has-photo":""}" aria-label="写真">📷</button>
     </span>
     <button type="button" class="basket-btn ${item.inBasket?"on":""}" aria-label="カートに入れる">${cartSvg()}</button>`;
-  const check=row.querySelector(".sort-check");
-  if(check) check.addEventListener("change",()=>{
-    check.checked?checkedUndecided.add(item.id):checkedUndecided.delete(item.id);
-    renderSortBar();
-  });
   row.querySelector(".basket-btn").addEventListener("click",(e)=>toggleBasket(item,row,e.currentTarget));
   row.querySelector(".star-btn").addEventListener("click",()=>{
     setFavorite(item.name,item.storeId,!fav); render();
@@ -375,13 +386,10 @@ function itemRow(item){
     if(item.qty>1){item.qty--;render();}
   });
   row.querySelector('[data-act="plus"]').addEventListener("click",()=>{item.qty++;render();});
-  row.querySelector(".trash").addEventListener("click",()=>deleteItem(item));
-  row.querySelector(".pen").addEventListener("click",()=>openEditItem(item));
+  row.querySelector(".trash").addEventListener("click",()=>openDeleteConfirm(item));
   row.querySelector(".item-name").addEventListener("click",()=>openEditItem(item));
-  row.querySelector(".camera").addEventListener("click",()=>{
-    if(item.photoId) openPhotoViewer(item);
-    else { photoTargetItemId=item.id; $("photoInput").click(); }
-  });
+  const cameraBtn=row.querySelector(".camera");
+  if(cameraBtn) cameraBtn.addEventListener("click",()=>openPhotoViewer(item));
   return row;
 }
 function renderList(){
@@ -415,7 +423,6 @@ function renderList(){
     }
     list.appendChild(chips);
   }
-  renderSortBar();
 }
 async function openBasketDetail(item){
   const store=storeById(item.storeId);
@@ -443,48 +450,6 @@ async function openBasketDetail(item){
     else if(img) img.remove();
   }
 }
-function renderSortBar(){
-  const bar=$("sortBar");
-  const isUndecided=state.settings.selectedStoreId==="undecided";
-  if(!isUndecided || !remainingOf("undecided").length){ bar.hidden=true; bar.innerHTML=""; return; }
-  bar.hidden=false;
-  const n=checkedUndecided.size;
-  bar.innerHTML=`
-    <span>${n?n+"点を仕分け":"チェックして仕分けできるよ"}</span>
-    <button type="button" class="sub-btn" id="sortManualBtn" ${n?"":"disabled"}>お店を選んで仕分け</button>
-    <button type="button" class="sub-btn" id="sortAutoBtn">自動で振り分け</button>`;
-  const manual=$("sortManualBtn"), auto=$("sortAutoBtn");
-  if(manual) manual.addEventListener("click",()=>{
-    openStorePicker("仕分け先のお店",null,(store)=>{
-      for(const item of state.items){
-        if(checkedUndecided.has(item.id)){
-          item.storeId=store.id; item.order=state.orderSeq++;
-          if(item.favorite) setFavorite(item.name,store.id,true);
-        }
-      }
-      checkedUndecided.clear(); closeSheet(); render();
-      showToast(store.name+"に仕分けしたよ");
-    });
-  });
-  if(auto) auto.addEventListener("click",()=>{
-    const targets=checkedUndecided.size
-      ? state.items.filter(i=>checkedUndecided.has(i.id))
-      : remainingOf("undecided");
-    let moved=0;
-    for(const item of targets){
-      const dest=autoStoreFor(item.name);
-      if(dest){ item.storeId=dest; item.order=state.orderSeq++; moved++; }
-    }
-    checkedUndecided.clear(); render();
-    showToast(moved?moved+"点を自動で振り分けたよ":"過去のお店が分からなかったよ");
-  });
-}
-function autoStoreFor(name){
-  const fav=state.favorites.find(f=>f.name===name && f.storeId!=="undecided");
-  if(fav) return fav.storeId;
-  const hist=[...state.history].reverse().find(h=>h.name===name && h.storeId!=="undecided");
-  return hist?hist.storeId:null;
-}
 function recommendations(sourceStoreId){
   const storeId=sourceStoreId || state.settings.selectedStoreId;
   const inList=new Set(itemsOf(storeId).map(i=>i.name));
@@ -494,7 +459,7 @@ function recommendations(sourceStoreId){
       if(storeId!=="undecided" && fav.storeId!==storeId) continue;
       const key=fav.name+"|"+fav.storeId;
       if(seen.has(key)) continue;
-      if(storeId!=="undecided" && inList.has(fav.name)) continue;
+      /* Starred items appear immediately, even while still on the list. */
       seen.add(key);
       result.push({key,name:fav.name,storeId:fav.storeId,kind:"fav"});
     }
@@ -516,15 +481,10 @@ function renderRecommendations(){
   const wrap=$("recList"); wrap.innerHTML="";
   const isUndecided=state.settings.selectedStoreId==="undecided";
   if(!state.stores.some(s=>s.id===recDestId)) recDestId=state.settings.selectedStoreId;
-  /* Destination pulldown: in a store tab it defaults to that store (set on tab
-     switch); chips are that destination store's recommendations and tapping
-     adds to the destination. In the undecided tab the pulldown is hidden and
-     checked chips are sorted with the manual/auto buttons below instead. */
+  /* No sorting buttons anywhere: tapping adds the item first;
+     sorting afterwards is done by tapping the item name and changing its store. */
   const destId=isUndecided ? "undecided" : recDestId;
   const recs=recommendations(destId);
-  const sortActions=$("recSortActions");
-  sortActions.hidden=!isUndecided;
-  sortActions.style.display=isUndecided ? "flex" : "none";
   const recWrap=$("recStoreWrap");
   if(recWrap){
     recWrap.hidden=isUndecided;
@@ -539,7 +499,7 @@ function renderRecommendations(){
   const note=$("recNote");
   if(note){
     note.textContent=isUndecided
-      ? "チェックして、下のボタンでお店へ仕分けできるよ。"
+      ? "タップすると未定に追加されるよ。仕分けは品名をタップして、お店を変えてね。"
       : "タップすると、追加先の「"+storeById(recDestId).name+"」に入るよ。";
   }
   if(!recs.length){
@@ -549,17 +509,12 @@ function renderRecommendations(){
   for(const rec of recs){
     const chip=document.createElement("button");
     chip.type="button";
-    chip.className="rec-chip"+(checkedRecs.has(rec.key)?" selected":"");
+    chip.className="rec-chip";
     const storeName=(isUndecided || recDestId==="undecided")?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
     chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
     chip.addEventListener("click",()=>{
-      if(isUndecided){
-        checkedRecs.has(rec.key)?checkedRecs.delete(rec.key):checkedRecs.add(rec.key);
-        renderRecommendations();
-      }else{
-        addItem(rec.name,recDestId);
-        showToast(rec.name+"を"+storeById(recDestId).name+"に追加したよ");
-      }
+      addItem(rec.name,destId);
+      showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
     });
     wrap.appendChild(chip);
   }
@@ -600,7 +555,6 @@ function toggleBasket(item,row,btn){
     row.classList.add("moving-down");
     setTimeout(()=>{
       item.inBasket=true; item.basketOrder=state.basketSeq++;
-      checkedUndecided.delete(item.id);
       render();
     },300);
   }else{
@@ -608,11 +562,18 @@ function toggleBasket(item,row,btn){
     render();
   }
 }
+function openDeleteConfirm(item){
+  openSheet("削除の確認",`
+    <p class="note delete-confirm-text">「${esc(item.name)}」を削除する？</p>
+    <button type="button" class="primary-btn danger-btn" id="confirmDeleteBtn">削除する</button>
+    <button type="button" class="sub-btn" id="cancelDeleteBtn">やめる</button>`);
+  $("cancelDeleteBtn").addEventListener("click",closeSheet);
+  $("confirmDeleteBtn").addEventListener("click",()=>{ closeSheet(); deleteItem(item); });
+}
 function deleteItem(item){
   const index=state.items.findIndex(i=>i.id===item.id);
   undoData={item:{...item},index};
   state.items=state.items.filter(i=>i.id!==item.id);
-  checkedUndecided.delete(item.id);
   render();
   $("undoText").textContent=item.name+"を消したよ";
   $("undoToast").hidden=false;
@@ -813,6 +774,8 @@ function openAddStore(returnToSettings=false){
   setTimeout(()=>$("newStoreName")?.focus(),60);
 }
 function openEditItem(item){
+  editItemId=item.id;
+  const hasPhoto=!!item.photoId;
   openSheet("項目を編集",`
     <label class="field">品名<input id="editName" type="text" value="${esc(item.name)}"></label>
     <label class="field">お店
@@ -820,7 +783,30 @@ function openEditItem(item){
         `<option value="${s.id}" ${s.id===item.storeId?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
     </label>
     <label class="field">個数<input id="editQty" type="number" min="1" max="99" value="${item.qty}"></label>
+    <div class="field">写真
+      ${hasPhoto?`<img id="editPhotoPreview" class="edit-photo-preview" alt="${esc(item.name)}の写真">`:`<p class="note">写真はまだ登録されていないよ。店員さんに見せたいときに便利だよ。</p>`}
+      <div class="edit-photo-actions">
+        <button type="button" class="sub-btn" id="editPhotoBtn">${hasPhoto?"写真を変更":"写真を登録"}</button>
+        ${hasPhoto?`<button type="button" class="sub-btn danger" id="editPhotoDeleteBtn">写真を消す</button>`:""}
+      </div>
+    </div>
     <button id="saveItemBtn" type="button" class="primary-btn">保存する</button>`);
+  if(hasPhoto){
+    (async()=>{
+      let dataUrl=photoCache.get(item.photoId);
+      if(!dataUrl){ try{ dataUrl=await photoDb("readonly",s=>s.get(item.photoId)); }catch(e){} }
+      const img=$("editPhotoPreview");
+      if(img && dataUrl) img.src=dataUrl; else if(img) img.remove();
+    })();
+  }
+  $("editPhotoBtn").addEventListener("click",()=>{
+    photoTargetItemId=item.id; $("photoInput").click();
+  });
+  const delPhotoBtn=$("editPhotoDeleteBtn");
+  if(delPhotoBtn) delPhotoBtn.addEventListener("click",async()=>{
+    await deletePhoto(item.photoId); item.photoId=null; render(); openEditItem(item);
+    showToast("写真を消したよ");
+  });
   $("saveItemBtn").addEventListener("click",()=>{
     const name=$("editName").value.trim();
     if(!name){showToast("品名を入れてね");return;}
@@ -830,6 +816,7 @@ function openEditItem(item){
     item.storeId=$("editStore").value;
     item.qty=Math.max(1,parseInt($("editQty").value,10)||1);
     if(wasFav) setFavorite(name,item.storeId,true);
+    editItemId=null;
     closeSheet(); render();
   });
 }
@@ -837,7 +824,7 @@ function openSettings(){
   openSheet("設定・編集",`
     <div class="field">スキン
       <div class="skin-row">${Object.entries(SKINS).map(([key,s])=>
-        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
+        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[s.character]||"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
       </div>
     </div>
     <div class="field">お店
@@ -851,7 +838,21 @@ function openSettings(){
         </div>`;
       }).join("")}
     </div>
-    <p class="note">おつかいメモ バージョン0.4<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <div class="field">バックアップ
+      <p class="note">お店・項目・履歴・設定と写真を、1つのファイルに書き出せるよ。機種変更や、データが消えたときの復元に使えるよ。</p>
+      <div class="backup-actions">
+        <button type="button" class="sub-btn" id="exportBackupBtn">バックアップを書き出す</button>
+        <button type="button" class="sub-btn" id="importBackupBtn">バックアップから戻す</button>
+      </div>
+      <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p class="note">おつかいメモ バージョン0.5<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
+  $("exportBackupBtn").addEventListener("click",exportBackup);
+  $("importBackupBtn").addEventListener("click",()=>$("importBackupInput").click());
+  $("importBackupInput").addEventListener("change",(e)=>{
+    const file=e.target.files?.[0]; e.target.value="";
+    if(file) importBackup(file);
+  });
   const addStoreInSettings=$("settingsAddStoreBtn");
   if(addStoreInSettings) addStoreInSettings.addEventListener("click",()=>openAddStore(true));
   document.querySelectorAll("[data-skin]").forEach(btn=>{
@@ -872,6 +873,65 @@ function openSettings(){
       closeSheet(); render(); showToast(store.name+"を削除したよ");
     });
   });
+}
+/* ---------- backup export / import (photos included) ---------- */
+async function allPhotos(){
+  await loadPhotos();
+  return Object.fromEntries(photoCache.entries());
+}
+async function exportBackup(){
+  try{
+    const photos=await allPhotos();
+    const data={app:"otsukai-memo",version:5,exportedAt:new Date().toISOString(),state,photos};
+    const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+    const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
+    const file=new File([blob],name,{type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:"おつかいメモ バックアップ"});
+    }else{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a"); a.href=url; a.download=name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),4000);
+    }
+    showToast("バックアップを書き出したよ");
+  }catch(e){ if(e?.name!=="AbortError") showToast("書き出せなかったよ",3000); }
+}
+async function importBackup(file){
+  try{
+    const data=JSON.parse(await file.text());
+    const next=data?.state;
+    if(data?.app!=="otsukai-memo" || !next || !Array.isArray(next.stores) || !next.stores.length){
+      showToast("このファイルは戻せないよ",3000); return;
+    }
+    if(!confirm("今のデータを、バックアップの内容に置き換える？今のデータは消えるよ。")) return;
+    next.items||=[]; next.favorites||=[]; next.history||=[]; next.settings||={};
+    for(const store of next.stores){
+      if(!store.icon || !ICONS[store.icon]) store.icon=(STORE_TYPES[store.type]||STORE_TYPES.other).icon;
+      if(store.type==="supermarket" && (store.icon==="cart"||store.icon==="store")) store.icon="food";
+    }
+    if(!SKINS[next.settings.skin]) next.settings.skin="green";
+    if(!next.stores.some(x=>x.id===next.settings.selectedStoreId))
+      next.settings.selectedStoreId=next.stores[1]?.id||next.stores[0].id;
+    state=next;
+    manualStoreId=state.settings.selectedStoreId; recDestId=manualStoreId;
+    photoCache.clear();
+    const photos=data.photos||{};
+    try{
+      const db=await openPhotoDb();
+      await new Promise((resolve)=>{
+        const tx=db.transaction("photos","readwrite");
+        const store=tx.objectStore("photos");
+        store.clear();
+        for(const [id,dataUrl] of Object.entries(photos)) store.put(dataUrl,id);
+        tx.oncomplete=()=>{db.close();resolve();};
+        tx.onerror=()=>{db.close();resolve();};
+      });
+    }catch(e){}
+    for(const [id,dataUrl] of Object.entries(photos)) photoCache.set(id,dataUrl);
+    save(); closeSheet(); render(); ensureTabVisible(state.settings.selectedStoreId);
+    showToast("バックアップから戻したよ");
+  }catch(e){ showToast("戻せなかったよ",3000); }
 }
 function openRenameStore(store){
   let type=store.type;
@@ -1043,26 +1103,6 @@ $("manualForm").addEventListener("submit",(e)=>{
   showToast(name+"を"+storeById(manualStoreId).name+"に追加したよ");
   input.focus();
 });
-$("recManualBtn").addEventListener("click",()=>{
-  if(!checkedRecs.size){showToast("おすすめをチェックしてね");return;}
-  openStorePicker("追加先のお店","undecided",(store)=>{
-    for(const rec of recommendations().filter(r=>checkedRecs.has(r.key))){
-      addItem(rec.name,store.id);
-    }
-    checkedRecs.clear(); closeSheet(); render();
-    showToast(store.name+"に追加したよ");
-  });
-});
-$("recAutoBtn").addEventListener("click",()=>{
-  if(!checkedRecs.size){showToast("おすすめをチェックしてね");return;}
-  let added=0;
-  for(const rec of recommendations().filter(r=>checkedRecs.has(r.key))){
-    const dest=rec.storeId!=="undecided"?rec.storeId:autoStoreFor(rec.name);
-    if(dest){ addItem(rec.name,dest); added++; }
-  }
-  checkedRecs.clear(); render();
-  showToast(added?added+"点を自動で振り分けたよ":"振り分け先が分からなかったよ");
-});
 $("undoBtn").addEventListener("click",()=>{
   if(!undoData) return;
   state.items.splice(Math.min(undoData.index,state.items.length),0,undoData.item);
@@ -1081,6 +1121,7 @@ $("photoInput").addEventListener("change",async(e)=>{
     item.photoId=photoId;
     render();
     showToast("写真を登録したよ");
+    if(editItemId===item.id && !$("sheetBackdrop").hidden) openEditItem(item);
     if(!$("photoViewer").hidden) openPhotoViewer(item);
   }catch(err){ showToast("写真を登録できなかったよ"); }
 });
@@ -1134,20 +1175,26 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
 let suppressTabClickUntil=0;
 function wireTabDrag(btn){
   let pointerId=null,startX=0,startScroll=0,longTimer=null;
-  let dragging=false,scrolled=false,dragOffsetX=0;
+  let dragging=false,scrolled=false;
+  let originIndex=0,targetIndex=0,dragWidth=0,centers=[],siblings=[];
   const nav=()=>$("storeTabs");
   const cancelLong=()=>{ if(longTimer){clearTimeout(longTimer);longTimer=null;} };
+  const clearTransforms=()=>{ for(const el of siblings) el.style.transform=""; btn.style.transform=""; };
   btn.addEventListener("contextmenu",(e)=>e.preventDefault());
   btn.addEventListener("pointerdown",(e)=>{
-    if(!btn.isConnected) return; /* stale tab from before a re-render */
+    if(!btn.isConnected) return;
     if(e.button!==undefined && e.button!==0) return;
     pointerId=e.pointerId; startX=e.clientX; startScroll=nav().scrollLeft;
     dragging=false; scrolled=false;
     cancelLong();
     longTimer=setTimeout(()=>{
       dragging=true; suppressTabClickUntil=Date.now()+600;
+      siblings=[...nav().children];
+      originIndex=siblings.indexOf(btn); targetIndex=originIndex;
+      const rect=btn.getBoundingClientRect();
+      dragWidth=rect.width+4; /* tab width + gap */
+      centers=siblings.map(el=>{const r=el.getBoundingClientRect();return r.left+r.width/2;});
       btn.classList.add("tab-dragging");
-      dragOffsetX=e.clientX-btn.getBoundingClientRect().left;
       try{ btn.setPointerCapture(pointerId); }catch(err){}
       if(navigator.vibrate) navigator.vibrate(12);
     },450);
@@ -1164,20 +1211,23 @@ function wireTabDrag(btn){
       return;
     }
     e.preventDefault();
-    /* Move the lifted tab among its siblings by pointer position. */
-    const siblings=[...nav().children];
-    for(const sib of siblings){
-      if(sib===btn) continue;
-      const r=sib.getBoundingClientRect();
-      const mid=r.left+r.width/2;
-      const btnIndex=siblings.indexOf(btn), sibIndex=siblings.indexOf(sib);
-      if(e.clientX<mid && btnIndex>sibIndex){ nav().insertBefore(btn,sib); break; }
-      if(e.clientX>mid && btnIndex<sibIndex){ nav().insertBefore(btn,sib.nextSibling); break; }
-    }
-    /* Keep the tab bar scrolled so the dragged tab stays visible. */
+    /* Browser-tab style: dragged tab follows the finger (transform only,
+       DOM order unchanged); siblings slide aside as it crosses them. */
     const navRect=nav().getBoundingClientRect();
     if(e.clientX<navRect.left+36) nav().scrollLeft-=8;
     else if(e.clientX>navRect.right-36) nav().scrollLeft+=8;
+    const scrollDelta=nav().scrollLeft-startScroll;
+    const follow=dx+scrollDelta;
+    btn.style.transform=`translate(${follow}px,-4px) scale(1.06)`;
+    const center=centers[originIndex]+follow;
+    targetIndex=centers.filter((c,i)=>i!==originIndex && c<center).length;
+    siblings.forEach((el,i)=>{
+      if(el===btn) return;
+      let shift=0;
+      if(originIndex<targetIndex && i>originIndex && i<=targetIndex) shift=-dragWidth;
+      else if(originIndex>targetIndex && i<originIndex && i>=targetIndex) shift=dragWidth;
+      el.style.transform=shift?`translateX(${shift}px)`:"";
+    });
   });
   const finish=(e)=>{
     if(e.pointerId!==pointerId) return;
@@ -1186,11 +1236,16 @@ function wireTabDrag(btn){
       dragging=false;
       btn.classList.remove("tab-dragging");
       suppressTabClickUntil=Date.now()+600;
-      const order=[...nav().children].map(b=>b.dataset.storeId);
-      state.stores.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+      clearTransforms();
+      if(targetIndex!==originIndex){
+        const order=siblings.map(b=>b.dataset.storeId);
+        const [moved]=order.splice(originIndex,1);
+        order.splice(targetIndex,0,moved);
+        state.stores.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+        showToast("タブの順番を変えたよ");
+      }
       render(); /* persists order + selected (last touched) tab */
       ensureTabVisible(state.settings.selectedStoreId);
-      showToast("タブの順番を変えたよ");
     }else if(scrolled){
       suppressTabClickUntil=Date.now()+400;
     }
