@@ -1,15 +1,15 @@
 "use strict";
-const CACHE_NAME = "otsukai-memo-v0-6";
+const CACHE_NAME = "otsukai-memo-v0-7";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png"
+  "./manifest.webmanifest?v=6",
+  "./icons/icon-192.png?v=6",
+  "./icons/icon-512.png?v=6",
+  "./icons/icon-maskable-512.png?v=6",
+  "./icons/apple-touch-icon.png?v=6"
 ];
 
 self.addEventListener("install", (event) => {

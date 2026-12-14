@@ -564,3 +564,80 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-y:hidden}
 .edit-photo-actions,.backup-actions{display:flex;gap:8px;flex-wrap:wrap}
 .delete-confirm-text{font-size:15px;color:var(--ink);font-weight:700}
 .danger-btn{background:#c0392b}
+
+/* ===== v0.6 fixes ===== */
+/* 2. Tab icons are muted/mono unless that tab is selected. This also
+   covers the coloured food icon: Harows is colour only while selected. */
+.store-tab .tab-icon{
+  filter:grayscale(1);opacity:.48;
+  transition:filter .18s ease,opacity .18s ease,transform .18s ease;
+}
+.store-tab.selected .tab-icon{
+  filter:none;opacity:1;
+  filter:drop-shadow(0 2px 3px rgba(60,90,60,.22));
+}
+/* 4. Cooler top-right history/edit buttons: same 35px size, large SVG
+   icons, soft gradients and shadows. Skin characters stay behind (z 0). */
+.top-icon-btn{
+  border:1px solid rgba(255,255,255,.75);color:#fff;border-radius:13px;
+  box-shadow:0 5px 13px rgba(60,90,60,.22),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease;
+}
+.history-top-btn{background:linear-gradient(145deg,#67b7d6,#3f86ad)}
+.edit-top-btn{background:linear-gradient(145deg,#79bd72,#3d8b47)}
+.top-icon-btn:active{transform:translateY(1px) scale(.96);filter:brightness(.96)}
+.top-icon-svg{width:27px;height:27px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+@media (max-height:620px){
+  .top-icon-svg{width:24px;height:24px}
+}
+/* 3. One connected add frame sliding up from above the register row.
+   Manual input is on top and recommendations below; neither collapses. */
+.panel{position:relative}
+.add-drawer{
+  position:absolute;left:8px;right:8px;bottom:58px;z-index:30;
+  max-height:calc(100% - 96px);overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:12px;
+  padding:13px 12px 78px;
+  background:rgba(255,255,255,.975);
+  border:1px solid rgba(51,65,58,.13);border-radius:24px;
+  box-shadow:0 18px 42px rgba(45,70,50,.28);
+  transform:translateY(calc(100% + 76px));
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .34s cubic-bezier(.22,.9,.28,1),opacity .24s ease,visibility 0s linear .34s;
+}
+.add-drawer.open{
+  transform:translateY(0);opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform .34s cubic-bezier(.22,.9,.28,1),opacity .2s ease,visibility 0s;
+}
+.add-drawer-destination{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.add-drawer-section{display:flex;flex-direction:column;gap:7px;min-width:0}
+.add-drawer-heading{
+  margin:0;font-size:14px;font-weight:850;color:var(--panel-ink);letter-spacing:.02em;
+}
+.add-drawer-recommendations{padding-top:11px;border-top:1px solid var(--line)}
+.add-drawer .rec-list{
+  flex-wrap:wrap;overflow:visible;max-height:none;padding:1px 0 2px;
+}
+.add-drawer .manual-form{min-width:0}
+.add-drawer .store-selector{order:4}
+/* The round button stays in place above the frame; while open it is a
+   light-blue minus that slides the frame back down. */
+.add-item-fab{
+  position:absolute;right:14px;bottom:64px;z-index:35;
+  transition:background .2s ease,box-shadow .2s ease,transform .14s ease;
+}
+.add-item-fab.open{
+  background:linear-gradient(145deg,#9fdcf2,#62b9dc);
+  box-shadow:0 8px 20px rgba(77,166,205,.45);
+  padding-bottom:5px;
+}
+@media (max-height:620px){
+  .add-drawer{bottom:52px;max-height:calc(100% - 86px);padding-bottom:72px}
+  .add-item-fab{bottom:58px}
+}
+@media (prefers-reduced-motion:reduce){
+  .add-drawer,.add-item-fab,.store-tab .tab-icon{transition-duration:.01ms}
+}

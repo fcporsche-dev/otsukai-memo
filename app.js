@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.5 - data stays on this device only. */
+/* おつかいメモ v0.6 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -207,6 +207,8 @@ let undoData = null;
 let undoTimer = null;
 let photoTargetItemId = null;
 let photoViewerItemId = null;
+let addDrawerOpen = false;
+let lastAddedDestId = null;
 const photoCache = new Map();
 
 function save(){
@@ -314,7 +316,6 @@ function render(){
   $("favToggle").classList.toggle("on",!!state.settings.showFav);
   $("pastToggle").textContent="◷過去購入 "+(state.settings.showPast?"ON":"OFF");
   $("pastToggle").classList.toggle("on",!!state.settings.showPast);
-  $("recFoldLabel").textContent = "おすすめ追加（タップで追加）";
   save();
 }
 function selectStore(storeId,{scrollTab=true}={}){
@@ -479,28 +480,26 @@ function recommendations(sourceStoreId){
 }
 function renderRecommendations(){
   const wrap=$("recList"); wrap.innerHTML="";
-  const isUndecided=state.settings.selectedStoreId==="undecided";
   if(!state.stores.some(s=>s.id===recDestId)) recDestId=state.settings.selectedStoreId;
-  /* No sorting buttons anywhere: tapping adds the item first;
-     sorting afterwards is done by tapping the item name and changing its store. */
-  const destId=isUndecided ? "undecided" : recDestId;
+  /* One destination is shared by manual input and recommendations.
+     No sorting buttons anywhere: tapping adds the item first; sorting
+     afterwards is done by tapping the item name and changing its store. */
+  const destId=recDestId;
   const recs=recommendations(destId);
   const recWrap=$("recStoreWrap");
   if(recWrap){
-    recWrap.hidden=isUndecided;
-    recWrap.style.display=isUndecided ? "none" : "";
+    recWrap.hidden=false;
+    recWrap.style.display="";
     const select=$("recStoreSelect");
     select.innerHTML=state.stores
       .map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
-    select.value=state.stores.some(s=>s.id===recDestId)
-      ? recDestId : state.settings.selectedStoreId;
-    recDestId=select.value;
+    select.value=destId;
   }
   const note=$("recNote");
   if(note){
-    note.textContent=isUndecided
+    note.textContent=destId==="undecided"
       ? "タップすると未定に追加されるよ。仕分けは品名をタップして、お店を変えてね。"
-      : "タップすると、追加先の「"+storeById(recDestId).name+"」に入るよ。";
+      : "タップすると、追加先の「"+storeById(destId).name+"」に入るよ。";
   }
   if(!recs.length){
     wrap.innerHTML=`<div class="rec-empty">おすすめはまだないよ。★を付けるとここに出るよ。</div>`;
@@ -510,10 +509,11 @@ function renderRecommendations(){
     const chip=document.createElement("button");
     chip.type="button";
     chip.className="rec-chip";
-    const storeName=(isUndecided || recDestId==="undecided")?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
+    const storeName=(destId==="undecided")?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
     chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
     chip.addEventListener("click",()=>{
       addItem(rec.name,destId);
+      lastAddedDestId=destId;
       showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
     });
     wrap.appendChild(chip);
@@ -846,7 +846,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.5<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.6<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("exportBackupBtn").addEventListener("click",exportBackup);
   $("importBackupBtn").addEventListener("click",()=>$("importBackupInput").click());
   $("importBackupInput").addEventListener("change",(e)=>{
@@ -882,7 +882,7 @@ async function allPhotos(){
 async function exportBackup(){
   try{
     const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:5,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:6,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     const file=new File([blob],name,{type:"application/json"});
@@ -972,91 +972,46 @@ function closePhotoViewer(){
 }
 
 
-/* ---------- quick-add sheet (round + button) ---------- */
-function openAddItemSheet(){
+/* ---------- slide-up add frame (round + / - button) ---------- */
+function setAddDestination(storeId){
+  if(!state.stores.some(s=>s.id===storeId)) return;
+  manualStoreId=storeId;
+  recDestId=storeId;
+  renderRecommendations();
+  renderManualSelector();
+}
+function openAddDrawer(){
   /* Opened from a store tab, items go to that store by default;
      opened from the 未定 tab, the default stays 未定. */
-  let destId=state.settings.selectedStoreId;
-  let quickQty=1;
-  let lastAddedDestId=null;
-  openSheet("新しい項目を追加",`
-    <label class="field">追加先のお店
-      <select id="quickDestSelect">
-        ${state.stores.map(s=>`<option value="${s.id}" ${s.id===destId?"selected":""}>${esc(s.name)}</option>`).join("")}
-      </select>
-    </label>
-    <div class="field">手入力
-      <form id="quickManualForm" class="manual-form">
-        <input id="quickManualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done">
-        <span class="entry-qty" aria-label="個数">
-          <button type="button" id="quickQtyMinus" aria-label="個数を減らす">－</button>
-          <span id="quickQtyNum" class="entry-qty-num">1</span>
-          <button type="button" id="quickQtyPlus" aria-label="個数を増やす">＋</button>
-        </span>
-        <button class="add-btn" type="submit">＋追加</button>
-      </form>
-    </div>
-    <div class="field">おすすめ
-      <p class="note" id="quickRecNote"></p>
-      <div id="quickRecList" class="rec-list quick-rec-list"></div>
-    </div>
-    <p class="note">追加先を変えると、そのお店のおすすめが出るよ。続けて追加できて、閉じると追加したお店のタブが開くよ。</p>`,
-    ()=>{
-      /* Closing after adding to another tab shows that tab. */
-      if(lastAddedDestId && lastAddedDestId!==state.settings.selectedStoreId){
-        selectStore(lastAddedDestId);
-      }
-    });
-  const drawRecs=()=>{
-    const wrap=$("quickRecList"); if(!wrap) return;
-    const note=$("quickRecNote");
-    if(note) note.textContent="タップすると、追加先の「"+storeById(destId).name+"」に入るよ。";
-    const recs=recommendations(destId);
-    wrap.innerHTML="";
-    if(!recs.length){
-      wrap.innerHTML=`<div class="rec-empty">おすすめはまだないよ。★を付けるとここに出るよ。</div>`;
-      return;
-    }
-    for(const rec of recs){
-      const chip=document.createElement("button");
-      chip.type="button"; chip.className="rec-chip";
-      const storeName=destId==="undecided"?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
-      chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
-      chip.addEventListener("click",()=>{
-        addItem(rec.name,destId);
-        lastAddedDestId=destId;
-        showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
-        drawRecs();
-      });
-      wrap.appendChild(chip);
-    }
-  };
-  $("quickDestSelect").addEventListener("change",(e)=>{
-    destId=e.target.value;
-    $("quickManualInput").placeholder=destId==="undecided" ? "買うものを入れる" : storeById(destId).name+"で買うものを入れる";
-    drawRecs();
-  });
-  $("quickQtyMinus").addEventListener("click",()=>{
-    quickQty=Math.max(1,quickQty-1); $("quickQtyNum").textContent=quickQty;
-  });
-  $("quickQtyPlus").addEventListener("click",()=>{
-    quickQty=Math.min(99,quickQty+1); $("quickQtyNum").textContent=quickQty;
-  });
-  $("quickManualForm").addEventListener("submit",(e)=>{
-    e.preventDefault();
-    const input=$("quickManualInput");
-    const name=input.value.trim();
-    if(!name) return;
-    addItem(name,destId,quickQty);
-    lastAddedDestId=destId;
-    input.value=""; quickQty=1; $("quickQtyNum").textContent="1";
-    showToast(name+"を"+storeById(destId).name+"に追加したよ");
-    drawRecs();
-    input.focus();
-  });
-  $("quickManualInput").placeholder=destId==="undecided" ? "買うものを入れる" : storeById(destId).name+"で買うものを入れる";
-  drawRecs();
-  setTimeout(()=>$("quickManualInput")?.focus(),60);
+  lastAddedDestId=null;
+  setAddDestination(state.settings.selectedStoreId);
+  addDrawerOpen=true;
+  const drawer=$("addDrawer"), fab=$("addItemFab");
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden","false");
+  fab.classList.add("open");
+  fab.textContent="−";
+  fab.setAttribute("aria-expanded","true");
+  fab.setAttribute("aria-label","追加欄を閉じる");
+  setTimeout(()=>$("manualInput")?.focus(),280);
+}
+function closeAddDrawer(){
+  addDrawerOpen=false;
+  const drawer=$("addDrawer"), fab=$("addItemFab");
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden","true");
+  fab.classList.remove("open");
+  fab.textContent="＋";
+  fab.setAttribute("aria-expanded","false");
+  fab.setAttribute("aria-label","新しい項目を追加");
+  if(document.activeElement===$("manualInput")) $("manualInput").blur();
+  /* Closing with - after adding to another tab shows that tab. */
+  const destId=lastAddedDestId;
+  lastAddedDestId=null;
+  if(destId && destId!==state.settings.selectedStoreId) selectStore(destId);
+}
+function toggleAddDrawer(){
+  if(addDrawerOpen) closeAddDrawer(); else openAddDrawer();
 }
 
 /* ---------- events ---------- */
@@ -1064,7 +1019,7 @@ document.querySelectorAll(".size-switch button").forEach(btn=>{
   btn.addEventListener("click",()=>{state.settings.size=btn.dataset.size;render();});
 });
 $("settingsBtn").addEventListener("click",openSettings);
-$("addItemFab").addEventListener("click",openAddItemSheet);
+$("addItemFab").addEventListener("click",toggleAddDrawer);
 $("historyAllBtn").addEventListener("click",()=>openHistory({todayOnly:false}));
 $("todayHistoryBtn").addEventListener("click",()=>openHistory({todayOnly:true}));
 $("registerBtn").addEventListener("click",registerPass);
@@ -1072,19 +1027,10 @@ $("sheetClose").addEventListener("click",closeSheet);
 $("sheetBackdrop").addEventListener("click",(e)=>{if(e.target.id==="sheetBackdrop")closeSheet();});
 $("favToggle").addEventListener("click",()=>{state.settings.showFav=!state.settings.showFav;render();});
 $("pastToggle").addEventListener("click",()=>{state.settings.showPast=!state.settings.showPast;render();});
-$("recStoreSelect").addEventListener("change",(e)=>{recDestId=e.target.value;renderRecommendations();});
-function wireFold(btnId,bodyId){
-  $(btnId).addEventListener("click",()=>{
-    const body=$(bodyId);
-    const open=body.hidden;
-    body.hidden=!open;
-    $(btnId).setAttribute("aria-expanded",String(open));
-  });
-}
-wireFold("recFoldBtn","recBody");
+$("recStoreSelect").addEventListener("change",(e)=>setAddDestination(e.target.value));
 $("manualStoreBtn").addEventListener("click",()=>{
-  openStorePicker("仕分け先のお店",null,(store)=>{
-    manualStoreId=store.id; closeSheet(); renderManualSelector();
+  openStorePicker("追加先のお店",null,(store)=>{
+    closeSheet(); setAddDestination(store.id);
   });
 });
 $("manualQtyMinus").addEventListener("click",()=>{
@@ -1099,6 +1045,7 @@ $("manualForm").addEventListener("submit",(e)=>{
   const name=input.value.trim();
   if(!name) return;
   addItem(name,manualStoreId,manualQty);
+  lastAddedDestId=manualStoreId;
   input.value=""; manualQty=1; $("manualQtyNum").textContent="1";
   showToast(name+"を"+storeById(manualStoreId).name+"に追加したよ");
   input.focus();

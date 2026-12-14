@@ -10,9 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="おつかいメモ">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest?v=6">
+<link rel="icon" href="./icons/icon-512.png?v=6" sizes="512x512" type="image/png">
+<link rel="icon" href="./icons/icon-192.png?v=6" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=6">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -21,8 +22,20 @@
   <header class="topbar">
     <h1 class="remaining">今日買うもの残り<span id="remainingCount" class="remaining-count">0</span>点</h1>
     <div class="top-actions">
-      <button id="historyAllBtn" class="icon-btn top-icon-btn" type="button" aria-label="購入履歴"><span class="top-icon" aria-hidden="true">◷</span></button>
-      <button id="settingsBtn" class="icon-btn top-icon-btn" type="button" aria-label="設定・編集"><span class="top-icon" aria-hidden="true">✎</span></button>
+      <button id="historyAllBtn" class="icon-btn top-icon-btn history-top-btn" type="button" aria-label="購入履歴" title="購入履歴">
+        <svg class="top-icon-svg" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M11 15a17 17 0 1 1-2 13" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M7 8v10h10" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 15v10l7 5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn top-icon-btn edit-top-btn" type="button" aria-label="設定・編集" title="設定・編集">
+        <svg class="top-icon-svg" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M31.5 8.5l8 8L20 36l-10 3 3-10z" fill="currentColor"/>
+          <path d="M27 13l8 8M12 42h27" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="38" cy="10" r="2.4" fill="#ffd94d"/>
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -43,11 +56,22 @@
 
     <div class="list-wrap">
       <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
-      <button id="addItemFab" class="add-item-fab" type="button" aria-label="新しい項目を追加">＋</button>
     </div>
 
-    <section class="add-area" aria-label="追加">
-      <div class="manual-always">
+    <!-- One connected add frame: manual input on top, recommendations below.
+         It slides up from the bottom when the round + button is pressed;
+         the button then becomes a light-blue - and slides it back down. -->
+    <section id="addDrawer" class="add-area add-drawer" aria-label="項目を追加" aria-hidden="true">
+      <div class="add-drawer-destination">
+        <label id="recStoreWrap" class="rec-store-wrap"><span id="recStoreLabel">追加先のお店</span>
+          <select id="recStoreSelect" class="rec-store-select" aria-label="追加先のお店を選ぶ"></select>
+        </label>
+        <button id="favToggle" class="mini-toggle" type="button"></button>
+        <button id="pastToggle" class="mini-toggle" type="button"></button>
+      </div>
+
+      <div class="add-drawer-section">
+        <h2 class="add-drawer-heading">手入力</h2>
         <form id="manualForm" class="manual-form">
           <input id="manualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done" aria-label="買うものを入力">
           <span class="entry-qty" aria-label="個数">
@@ -60,24 +84,14 @@
         </form>
       </div>
 
-      <div class="fold">
-        <button id="recFoldBtn" class="fold-head" type="button" aria-expanded="false">
-          <span id="recFoldLabel">おすすめ追加（タップで追加）</span><span class="fold-arrow">⌄</span>
-        </button>
-        <div id="recBody" class="fold-body" hidden>
-          <div class="rec-toggles">
-            <label id="recStoreWrap" class="rec-store-wrap"><span id="recStoreLabel">追加先のお店</span>
-              <select id="recStoreSelect" class="rec-store-select" aria-label="追加先のお店を選ぶ"></select>
-            </label>
-            <button id="favToggle" class="mini-toggle" type="button"></button>
-            <button id="pastToggle" class="mini-toggle" type="button"></button>
-          </div>
-          <p id="recNote" class="rec-note"></p>
-          <div id="recList" class="rec-list"></div>
-        </div>
+      <div class="add-drawer-section add-drawer-recommendations">
+        <h2 class="add-drawer-heading">おすすめ追加（タップで追加）</h2>
+        <p id="recNote" class="rec-note"></p>
+        <div id="recList" class="rec-list"></div>
       </div>
-
     </section>
+
+    <button id="addItemFab" class="add-item-fab" type="button" aria-label="新しい項目を追加" aria-controls="addDrawer" aria-expanded="false">＋</button>
 
     <div class="register-row">
       <button id="registerBtn" class="register-btn" type="button" disabled>かご0点・レジ通過！</button>
