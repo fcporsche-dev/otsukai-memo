@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.6 - data stays on this device only. */
+/* おつかいメモ v0.7 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -29,9 +29,45 @@ const ICONS = {
   milk:{label:"牛乳",body:'<path d="M17 14l4-7h6l4 7v26H17z" fill="#fff"/><path d="M17 14h14M17 24h14"/>'},
   food:{label:"食材",body:'<path d="M15 39c-3-8 1-17 9-21l5 5c-4 8-8 13-14 16z" fill="#f6a83b"/><path d="M24 18c-1-6 2-10 7-12-1 6-3 10-7 12zm1 1c2-5 6-8 11-8-2 5-6 8-11 8z" fill="#8fce7a"/><path d="M18 32l5-2M21 26l5-2" stroke="#c46a12"/><path d="M36 22c4 5 6 9 6 13a6.5 6.5 0 1 1-13 0c0-4 3-8 7-13z" fill="#fff"/><circle cx="36" cy="36" r="3.2" fill="#f2a71b" stroke="none"/>'},
 };
-const iconSvg=(id,cls="tab-svg")=>{
+/* Vivid fill + darker outline per icon. The plain body is white-filled
+   with a thin outline, so merely removing grayscale never looked
+   "coloured" (v0.6 feedback); the filled variant swaps the white fill
+   for a saturated colour so a selected tab icon reads as 塗りつぶし. */
+const ICON_COLORS = {
+  question:{fill:"#ffd94d",ink:"#7a5c14"},
+  cart:{fill:"#ffb26b",ink:"#92551f"},
+  basket:{fill:"#f6c177",ink:"#8a5a1d"},
+  pill:{fill:"#f6a8b8",ink:"#9b3a54",
+    filledBody:'<g transform="rotate(-35 24 24)"><rect x="10" y="17" width="28" height="15" rx="7.5" fill="#f2789f"/><path d="M24 17h6.5a7.5 7.5 0 0 1 0 15H24z" fill="#fff"/><path d="M24 17v15"/></g>'},
+  cross:{fill:"#ff7b72",ink:"#a52a2a",
+    filledBody:'<circle cx="24" cy="24" r="17" fill="#ff7b72"/><path d="M24 15v18M15 24h18" stroke="#fff" stroke-width="5.5"/>'},
+  baby:{fill:"#ffc2cc",ink:"#9b4a58"},
+  coin:{fill:"#ffd94d",ink:"#85651d"},
+  home:{fill:"#a8d8a8",ink:"#2f6b35"},
+  tools:{fill:"#ffc48f",ink:"#92551f"},
+  store:{fill:"#c3b2e0",ink:"#5d4f92"},
+  bag:{fill:"#9fd8c9",ink:"#2e6b5e"},
+  fish:{fill:"#8fc7e8",ink:"#2e6384"},
+  bread:{fill:"#e8b06b",ink:"#8a5a1d"},
+  flower:{fill:"#f6a8c9",ink:"#9b3a6b",
+    filledBody:'<path d="M24 8a5 6 0 0 1 0 11 5 6 0 0 1 0-11zM24 29a5 6 0 0 1 0 11 5 6 0 0 1 0-11zM8 24a6 5 0 0 1 11 0 6 5 0 0 1-11 0zM29 24a6 5 0 0 1 11 0 6 5 0 0 1-11 0z" fill="#f278b8"/><circle cx="24" cy="24" r="4.5" fill="#ffd94d"/>'},
+  paw:{fill:"#d9b48f",ink:"#7a5230"},
+  book:{fill:"#a8c8e8",ink:"#33597d"},
+  gift:{fill:"#f6a8b8",ink:"#9b3a54"},
+  egg:{fill:"#fff3d6",ink:"#92551f",
+    filledBody:'<path d="M24 6c7 8 11 15 11 22a11 11 0 1 1-22 0c0-7 4-14 11-22z" fill="#fff3d6"/><circle cx="24" cy="30" r="5.5" fill="#f2a71b"/>'},
+  milk:{fill:"#bfe0f2",ink:"#2e6384"},
+  food:{fill:"#f08c1a",ink:"#7a4a12",
+    filledBody:'<path d="M15 39c-3-8 1-17 9-21l5 5c-4 8-8 13-14 16z" fill="#f08c1a"/><path d="M24 18c-1-6 2-10 7-12-1 6-3 10-7 12zm1 1c2-5 6-8 11-8-2 5-6 8-11 8z" fill="#4fae4a"/><path d="M18 32l5-2M21 26l5-2" stroke="#a85408"/><path d="M36 22c4 5 6 9 6 13a6.5 6.5 0 1 1-13 0c0-4 3-8 7-13z" fill="#fff3d6"/><circle cx="36" cy="36" r="3.2" fill="#f2a71b" stroke="none"/>'},
+};
+const iconSvg=(id,cls="tab-svg",filled=false)=>{
   const icon=ICONS[id]||ICONS.bag;
-  return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${icon.body}</svg>`;
+  const colors=ICON_COLORS[id]||ICON_COLORS.bag;
+  let body=icon.body;
+  if(filled){
+    body=colors.filledBody||body.replaceAll('fill="#fff"',`fill="${colors.fill}"`);
+  }
+  return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 };
 const cartSvg=(cls="cart-svg")=>iconSvg("cart",cls);
 
@@ -345,7 +381,12 @@ function renderTabs(){
     btn.dataset.storeId=store.id;
     btn.style.setProperty("--tab-bg",type.bg);
     btn.style.setProperty("--tab-ink",type.ink);
-    btn.innerHTML=`<span class="tab-icon" style="color:${type.ink}">${iconSvg(storeIcon(store))}</span><span class="tab-name">${esc(store.name)}</span><span class="tab-count">${remainingOf(store.id).length}</span>`;
+    const selected=store.id===state.settings.selectedStoreId;
+    const iconId=storeIcon(store);
+    /* Selected tab: truly colour-filled icon with its darker outline.
+       Unselected tabs keep the plain body, muted by CSS grayscale. */
+    const iconInk=selected?((ICON_COLORS[iconId]||{}).ink||type.ink):type.ink;
+    btn.innerHTML=`<span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-name">${esc(store.name)}</span><span class="tab-count">${remainingOf(store.id).length}</span>`;
     btn.setAttribute("aria-label",store.name+"（長押しで並べ替え）");
     btn.addEventListener("click",()=>{
       if(Date.now()<suppressTabClickUntil) return;
@@ -361,12 +402,14 @@ function itemRow(item){
   row.dataset.itemId=item.id;
   const fav=isFavorite(item.name,item.storeId);
   const hasPhoto=!!item.photoId;
-  /* Cart check button sits at the right end (easiest to tap);
-     star/quantity/trash stay compact in the middle. Name tap edits;
-     photo icon appears only when a photo is registered. */
+  /* Cart check button sits at the right end (easiest to tap).
+     Trash sits left of the star (v0.6 feedback); quantity and the
+     photo icon stay compact after it. Name tap edits; photo icon
+     appears only when a photo is registered. */
   row.innerHTML=`
     <span class="item-name" role="button" aria-label="${esc(item.name)}を編集">${esc(item.name)}</span>
     <span class="row-controls">
+    <button type="button" class="row-icon-btn trash" aria-label="削除">🗑</button>
     <button type="button" class="star-btn ${fav?"on":""}" aria-label="よく買うもの">
       <span class="star">${fav?"★":"☆"}</span>${fav?`<span class="star-label">よく買う</span>`:""}
     </button>
@@ -376,7 +419,6 @@ function itemRow(item){
       <button type="button" data-act="plus" aria-label="個数を増やす">＋</button>
     </span>
     ${hasPhoto?`<button type="button" class="row-icon-btn camera has-photo" aria-label="写真を見る">📷</button>`:""}
-    <button type="button" class="row-icon-btn trash" aria-label="削除">🗑</button>
     </span>
     <button type="button" class="basket-btn ${item.inBasket?"on":""}" aria-label="カートに入れる">${cartSvg()}</button>`;
   row.querySelector(".basket-btn").addEventListener("click",(e)=>toggleBasket(item,row,e.currentTarget));
@@ -719,7 +761,7 @@ function openStorePicker(title,excludeId,onPick){
   openSheet(title,stores.map(s=>{
     const t=typeOf(s);
     return `<button type="button" class="store-manage-row" data-store-id="${s.id}" style="--type-bg:${t.bg}">
-      <span class="picker-icon" style="color:${t.ink}">${iconSvg(storeIcon(s))}</span><span class="grow">${esc(s.name)}</span><span>›</span></button>`;
+      <span class="picker-icon" style="color:${(ICON_COLORS[storeIcon(s)]||{}).ink||t.ink}">${iconSvg(storeIcon(s),"tab-svg",true)}</span><span class="grow">${esc(s.name)}</span><span>›</span></button>`;
   }).join(""));
   document.querySelectorAll("[data-store-id]").forEach(btn=>{
     btn.addEventListener("click",()=>onPick(storeById(btn.dataset.storeId)));
@@ -729,12 +771,12 @@ function typeGridHtml(selected){
   return `<div class="type-grid">${Object.entries(STORE_TYPES)
     .filter(([key])=>key!=="undecided")
     .map(([key,t])=>`<button type="button" class="type-option ${key===selected?"selected":""}" data-type="${key}" style="--type-bg:${t.bg}">
-      <span class="type-icon" style="color:${t.ink}">${iconSvg(t.icon)}</span>${t.label}</button>`).join("")}</div>`;
+      <span class="type-icon" style="color:${(ICON_COLORS[t.icon]||{}).ink||t.ink}">${iconSvg(t.icon,"tab-svg",true)}</span>${t.label}</button>`).join("")}</div>`;
 }
 function iconGridHtml(selected){
   return `<div class="icon-grid">${Object.entries(ICONS)
     .filter(([key])=>key!=="question")
-    .map(([key,icon])=>`<button type="button" class="icon-option ${key===selected?"selected":""}" data-icon="${key}" aria-label="${icon.label}" title="${icon.label}">${iconSvg(key)}</button>`).join("")}</div>`;
+    .map(([key,icon])=>`<button type="button" class="icon-option ${key===selected?"selected":""}" data-icon="${key}" aria-label="${icon.label}" title="${icon.label}" style="color:${(ICON_COLORS[key]||{}).ink||"#555f58"}">${iconSvg(key,"tab-svg",true)}</button>`).join("")}</div>`;
 }
 function wireIconGrid(set){
   document.querySelectorAll(".icon-option").forEach(btn=>{
@@ -832,7 +874,7 @@ function openSettings(){
       ${state.stores.filter(s=>s.id!=="undecided").map(s=>{
         const t=typeOf(s);
         return `<div class="store-manage-row" style="--type-bg:${t.bg}">
-          <span class="picker-icon" style="color:${t.ink}">${iconSvg(storeIcon(s))}</span><span class="grow">${esc(s.name)}</span>
+          <span class="picker-icon" style="color:${(ICON_COLORS[storeIcon(s)]||{}).ink||t.ink}">${iconSvg(storeIcon(s),"tab-svg",true)}</span><span class="grow">${esc(s.name)}</span>
           <button type="button" class="sub-btn" data-rename="${s.id}">編集</button>
           <button type="button" class="sub-btn danger" data-delete-store="${s.id}">削除</button>
         </div>`;
@@ -846,7 +888,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.6<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.7<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("exportBackupBtn").addEventListener("click",exportBackup);
   $("importBackupBtn").addEventListener("click",()=>$("importBackupInput").click());
   $("importBackupInput").addEventListener("change",(e)=>{
@@ -993,7 +1035,8 @@ function openAddDrawer(){
   fab.textContent="−";
   fab.setAttribute("aria-expanded","true");
   fab.setAttribute("aria-label","追加欄を閉じる");
-  setTimeout(()=>$("manualInput")?.focus(),280);
+  /* No autofocus on open: the keyboard must not pop up until the user
+     taps the manual input themselves (v0.6 feedback). */
 }
 function closeAddDrawer(){
   addDrawerOpen=false;

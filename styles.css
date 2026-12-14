@@ -641,3 +641,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-y:hidden}
 @media (prefers-reduced-motion:reduce){
   .add-drawer,.add-item-fab,.store-tab .tab-icon{transition-duration:.01ms}
 }
+
+/* ===== v0.7 fixes ===== */
+/* 1. Selected tab icon is a truly colour-filled SVG (filled variant in
+   app.js); CSS only adds saturation/shadow. Unselected stays muted
+   grayscale from the v0.6 rule above. */
+.store-tab.selected .tab-icon{
+  filter:saturate(1.2) drop-shadow(0 2px 3px rgba(60,90,60,.25));
+  opacity:1;
+}
