@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.8 - data stays on this device only. */
+/* おつかいメモ v0.10 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -82,104 +82,120 @@ const STORE_TYPES = {
   other:{label:"その他",icon:"bag",bg:"#e8e8e8",ink:"#555f58"},
 };
 const SKINS = {
-  green:{label:"みどり",page:"#f4f8ef"},
-  sakura:{label:"さくら",page:"#fdf3f4"},
-  sky:{label:"そら",page:"#f0f6fb"},
-  yellow:{label:"きいろ",page:"#fdf9ec"},
-  monster:{label:"怪獣",page:"#eef6e9",character:"monster"},
-  robot:{label:"ロボット",page:"#eef3f8",character:"robot"},
-  ghost:{label:"おばけ",page:"#f3f0fa",character:"ghost"},
-  chick:{label:"ひよこ",page:"#fff8e6",character:"chick"},
+  housewife:{label:"おかあさん",page:"#f4f8ef",character:"housewife",accent:"#ef7d1a",button:"#57a85e",buttonDark:"#3d8b47"},
+  green:{label:"みどり",page:"#f4f8ef",accent:"#ef7d1a",button:"#57a85e",buttonDark:"#3d8b47"},
+  sakura:{label:"さくら",page:"#fdf3f4",accent:"#e86a92",button:"#e88ca8",buttonDark:"#d96b8f"},
+  sky:{label:"そら",page:"#f0f6fb",accent:"#4a9fd8",button:"#67b7d6",buttonDark:"#3f86ad"},
+  yellow:{label:"きいろ",page:"#fdf9ec",accent:"#e8a812",button:"#e8b93e",buttonDark:"#c9961a"},
+  monster:{label:"怪獣",page:"#eef6e9",character:"monster",accent:"#7fc46a",button:"#57a85e",buttonDark:"#357a3e"},
+  robot:{label:"ロボット",page:"#eef3f8",character:"robot",accent:"#5b9bd5",button:"#7aa8cf",buttonDark:"#4a7ca8"},
+  ghost:{label:"おばけ",page:"#f3f0fa",character:"ghost",accent:"#9b8bd4",button:"#b3a6dd",buttonDark:"#8577bd"},
+  chick:{label:"ひよこ",page:"#fff8e6",character:"chick",accent:"#f2a71b",button:"#f6c445",buttonDark:"#dd9a12"},
 };
 function characterSvg(kind,color,seed=0){
-  const accents=["#f2a71b","#ef7d1a","#7fc8bc","#f2a0a8","#8fb6d9"];
-  const accent=accents[Math.abs(seed)%accents.length];
+  /* v0.10: every character shares the same pose - holding a shopping
+     basket of vegetables and an egg, with the orange ribbon as the
+     common mark. Default is the original housewife (bun + ribbon);
+     robot / ghost / chick / monster swap the character only. */
   const ink="#33413a";
-  if(kind==="robot") return `<svg viewBox="0 0 80 80" aria-hidden="true">
-    <path d="M40 5v10" stroke="${color}" stroke-width="4" stroke-linecap="round"/>
-    <path d="M40 2l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="${accent}" stroke="#fff" stroke-width="1.4"/>
-    <rect x="8" y="32" width="9" height="18" rx="4.5" fill="${accent}"/><rect x="63" y="32" width="9" height="18" rx="4.5" fill="${accent}"/>
-    <circle cx="12.5" cy="41" r="2.4" fill="#fff"/><circle cx="67.5" cy="41" r="2.4" fill="#fff"/>
-    <rect x="15" y="14" width="50" height="42" rx="14" fill="${color}"/>
-    <rect x="21" y="20" width="38" height="27" rx="10" fill="#f7fbff"/>
-    <circle cx="32" cy="31" r="5" fill="#fff" stroke="${ink}" stroke-width="1.6"/><circle cx="48" cy="31" r="5" fill="#fff" stroke="${ink}" stroke-width="1.6"/>
-    <circle cx="32.8" cy="31.5" r="2.4" fill="${ink}"/><circle cx="48.8" cy="31.5" r="2.4" fill="${ink}"/>
-    <circle cx="31.8" cy="30.2" r=".9" fill="#fff"/><circle cx="47.8" cy="30.2" r=".9" fill="#fff"/>
-    <circle cx="25" cy="40" r="3.4" fill="#f6b8c1" opacity=".85"/><circle cx="55" cy="40" r="3.4" fill="#f6b8c1" opacity=".85"/>
-    <path d="M34 41q6 4 12 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
-    <rect x="27" y="50" width="26" height="7" rx="3.5" fill="#ffffff" opacity=".55"/>
-    <circle cx="33" cy="53.5" r="2" fill="${accent}"/><circle cx="40" cy="53.5" r="2" fill="#ef7d1a"/><circle cx="47" cy="53.5" r="2" fill="#7fc8bc"/>
-    <path d="M16 48q-8 5-6 13M64 48q8 5 6 13" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
-    <path d="M30 57v9M50 57v9" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
-    <path d="M22 69h15M43 69h15" stroke="${accent}" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="20" cy="18" r="1.7" fill="#fff" opacity=".8"/><circle cx="60" cy="18" r="1.7" fill="#fff" opacity=".8"/><path d="M40 62c-5-4-8-7-8-10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 3-3 6-8 10z" fill="#f2a0a8"/>
-  </svg>`;
-  if(kind==="chick") return `<svg viewBox="0 0 80 80" aria-hidden="true">
-    <path d="M40 12c-2-6 2-10 7-11-1 5-3 8-7 11zm0 0c-5-4-5-9-2-13 4 3 5 8 2 13z" fill="${accent}"/>
-    <ellipse cx="18" cy="48" rx="8" ry="13" transform="rotate(24 18 48)" fill="${color}"/>
-    <ellipse cx="62" cy="48" rx="8" ry="13" transform="rotate(-24 62 48)" fill="${color}"/>
-    <ellipse cx="40" cy="44" rx="24" ry="25" fill="${color}"/>
-    <ellipse cx="40" cy="55" rx="13" ry="11" fill="#fff" opacity=".55"/>
-    <circle cx="31" cy="38" r="3.6" fill="${ink}"/><circle cx="49" cy="38" r="3.6" fill="${ink}"/>
-    <circle cx="32.2" cy="36.8" r="1.1" fill="#fff"/><circle cx="50.2" cy="36.8" r="1.1" fill="#fff"/>
-    <path d="M34 44h12l-6 7z" fill="#ef7d1a"/><path d="M34 44q6 3 12 0" fill="none" stroke="#c46a12" stroke-width="1.8"/>
-    <circle cx="23" cy="46" r="4.6" fill="#f6b8c1" opacity=".9"/><circle cx="57" cy="46" r="4.6" fill="#f6b8c1" opacity=".9"/>
-    <path d="M18 66l7-5 6 6 6-5 6 6 6-5 7 5-3 8H21z" fill="#fff" stroke="#e8dcc8" stroke-width="1.6"/>
-    <path d="M31 74v4M49 74v4M25 79h12M43 79h12" stroke="#ef7d1a" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="27" cy="25" r="2" fill="#fff" opacity=".75"/><circle cx="55" cy="29" r="1.6" fill="#fff" opacity=".7"/>
-  </svg>`;
-  if(kind==="ghost") return `<svg viewBox="0 0 80 80" aria-hidden="true">
-    <path d="M18 70V38c0-14 10-25 22-25s22 11 22 25v32l-7.5-6.5L47 70l-7-6.5L33 70l-7.5-6.5z" fill="${color}" stroke="#d9d2ea" stroke-width="2"/>
-    <path d="M20 45q-11-2-12-12 8 1 13 7zM60 45q11-2 12-12-8 1-13 7z" fill="${color}" stroke="#d9d2ea" stroke-width="2"/>
-    <path d="M40 8l2.4 5 5.5.8-4 3.9 1 5.4-4.9-2.6-4.9 2.6 1-5.4-4-3.9 5.5-.8z" fill="${accent}"/>
-    <circle cx="31" cy="36" r="3.6" fill="${ink}"/><circle cx="49" cy="36" r="3.6" fill="${ink}"/>
-    <circle cx="32.2" cy="34.8" r="1.1" fill="#fff"/><circle cx="50.2" cy="34.8" r="1.1" fill="#fff"/>
-    <ellipse cx="40" cy="46" rx="4.6" ry="5.8" fill="${ink}" opacity=".78"/>
-    <ellipse cx="40" cy="48.5" rx="2.4" ry="2.8" fill="#f2a0a8"/>
-    <circle cx="23" cy="45" r="4.6" fill="#f6b8c1" opacity=".9"/><circle cx="57" cy="45" r="4.6" fill="#f6b8c1" opacity=".9"/>
-    <path d="M27 58q4 3 8 0M45 58q4 3 8 0" fill="none" stroke="#cfc6e6" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="28" cy="24" r="2" fill="#fff" opacity=".9"/><circle cx="54" cy="27" r="1.6" fill="#fff" opacity=".8"/><path d="M62 38l8-12" stroke="${accent}" stroke-width="3" stroke-linecap="round"/><path d="M71 18l1.8 3.8 4.2.6-3 3 .7 4.1-3.7-2-3.7 2 .7-4.1-3-3 4.2-.6z" fill="${accent}"/>
-  </svg>`;
-  return `<svg viewBox="0 0 80 80" aria-hidden="true">
-    <path d="M20 20L11 5l17 7M60 20l9-15-17 7" fill="${accent}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M14 42q-10 3-9 14 8 1 13-7zM66 42q10 3 9 14-8 1-13-7z" fill="${color}"/>
-    <path d="M16 70c-5-25 3-52 24-52s29 27 24 52l-8-6-8 6-8-6-8 6-8-6z" fill="${color}"/>
-    <ellipse cx="40" cy="57" rx="13" ry="10" fill="#fff" opacity=".48"/>
-    <path d="M29 51q11 5 22 0M29 59q11 5 22 0" fill="none" stroke="#fff" stroke-width="2.2" opacity=".65" stroke-linecap="round"/>
-    <circle cx="25" cy="28" r="3" fill="#fff" opacity=".55"/><circle cx="57" cy="34" r="4" fill="#fff" opacity=".42"/><circle cx="20" cy="43" r="2.4" fill="#fff" opacity=".5"/>
-    <circle cx="30" cy="35" r="6" fill="#fff"/><circle cx="50" cy="35" r="6" fill="#fff"/>
-    <circle cx="31" cy="36" r="2.8" fill="${ink}"/><circle cx="51" cy="36" r="2.8" fill="${ink}"/>
-    <circle cx="30" cy="34.6" r="1" fill="#fff"/><circle cx="50" cy="34.6" r="1" fill="#fff"/>
-    <path d="M27 47h26l-5 8-4-5-4 5-4-5-4 5z" fill="#fff"/>
-    <path d="M27 47q13 5 26 0" fill="none" stroke="${ink}" stroke-width="2" opacity=".35" stroke-linecap="round"/>
-    <circle cx="20" cy="45" r="4.4" fill="#f6b8c1" opacity=".85"/><circle cx="60" cy="45" r="4.4" fill="#f6b8c1" opacity=".85"/>
-    <path d="M63 62q10 2 8 10-7 1-11-5z" fill="${accent}"/><path d="M40 14c0-6 4-10 10-11-1 6-4 10-10 11zm0 0c-5-3-6-8-4-13 5 2 7 7 4 13z" fill="#7fc46a"/><circle cx="40" cy="15" r="3" fill="${accent}"/>
-  </svg>`;
+  const ribbon=(x,y,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale})">
+    <path d="M0 0L-11-6q-3 6 0 12zM0 0l11-6q3 6 0 12z" fill="#ef7d1a"/>
+    <circle cx="0" cy="0" r="3.4" fill="#f6a83b"/></g>`;
+  const basket=`<g>
+    <path d="M28 74q22-14 44 0" fill="none" stroke="#b5762e" stroke-width="4" stroke-linecap="round"/>
+    <path d="M34 66c-4-8 0-16 8-19l4 5c-4 6-7 10-12 14z" fill="#f08c1a"/>
+    <path d="M42 47c-1-6 2-10 7-12-1 6-3 10-7 12zm1 1c2-5 6-8 11-8-2 5-6 8-11 8z" fill="#4fae4a"/>
+    <path d="M62 50c5 5 8 10 8 15a8 8 0 1 1-16 0c0-5 3-10 8-15z" fill="#fff3d6"/>
+    <circle cx="62" cy="66" r="4" fill="#f2a71b"/>
+    <path d="M52 58c3-7 10-11 17-10-1 7-6 12-13 13z" fill="#7fc46a"/>
+    <path d="M20 72h60l-6 24H26z" fill="#e8b06b"/>
+    <path d="M20 72h60l-1.6 7H21.6z" fill="#d99a4e"/>
+    <path d="M34 84l2 8M50 84v8M66 84l-2 8" stroke="#b5762e" stroke-width="3" stroke-linecap="round"/>
+  </g>`;
+  const cheeks=`<circle cx="30" cy="52" r="5" fill="#f6b8c1" opacity=".9"/><circle cx="70" cy="52" r="5" fill="#f6b8c1" opacity=".9"/>`;
+  let body="";
+  if(kind==="robot"){
+    body=`<path d="M50 8v8" stroke="${color}" stroke-width="4" stroke-linecap="round"/>
+    <rect x="12" y="38" width="10" height="18" rx="5" fill="#f2a71b"/><rect x="78" y="38" width="10" height="18" rx="5" fill="#f2a71b"/>
+    <rect x="20" y="16" width="60" height="48" rx="16" fill="${color}"/>
+    <rect x="27" y="23" width="46" height="32" rx="12" fill="#f7fbff"/>
+    <circle cx="40" cy="37" r="4" fill="${ink}"/><circle cx="60" cy="37" r="4" fill="${ink}"/>
+    <circle cx="41.2" cy="35.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="35.8" r="1.2" fill="#fff"/>
+    <path d="M43 48q7 5 14 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>${cheeks}
+    ${ribbon(50,10,.9)}`;
+  }else if(kind==="ghost"){
+    body=`<path d="M22 82V42c0-16 12-28 28-28s28 12 28 28v40l-9-7-9 7-10-7-10 7-9-7z" fill="${color}" stroke="#d9d2ea" stroke-width="2.5"/>
+    <circle cx="40" cy="42" r="4" fill="${ink}"/><circle cx="60" cy="42" r="4" fill="${ink}"/>
+    <circle cx="41.2" cy="40.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="40.8" r="1.2" fill="#fff"/>
+    <ellipse cx="50" cy="53" rx="4.6" ry="5.8" fill="${ink}" opacity=".78"/>
+    <ellipse cx="50" cy="55.5" rx="2.4" ry="2.8" fill="#f2a0a8"/>${cheeks}
+    ${ribbon(50,13,.95)}`;
+  }else if(kind==="chick"){
+    body=`<ellipse cx="20" cy="58" rx="9" ry="15" transform="rotate(24 20 58)" fill="${color}"/>
+    <ellipse cx="80" cy="58" rx="9" ry="15" transform="rotate(-24 80 58)" fill="${color}"/>
+    <ellipse cx="50" cy="50" rx="29" ry="31" fill="${color}"/>
+    <circle cx="40" cy="44" r="4" fill="${ink}"/><circle cx="60" cy="44" r="4" fill="${ink}"/>
+    <circle cx="41.2" cy="42.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="42.8" r="1.2" fill="#fff"/>
+    <path d="M43 51h14l-7 8z" fill="#ef7d1a"/>${cheeks}
+    ${ribbon(50,17,.95)}`;
+  }else if(kind==="monster"){
+    body=`<path d="M26 24L16 7l19 8M74 24l10-17-19 8" fill="#f2c14e" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M20 84c-6-30 4-62 30-62s36 32 30 62l-10-7-10 7-10-7-10 7-10-7z" fill="${color}"/>
+    <circle cx="28" cy="34" r="3.4" fill="#fff" opacity=".55"/><circle cx="72" cy="42" r="4.4" fill="#fff" opacity=".42"/>
+    <circle cx="39" cy="42" r="6.5" fill="#fff"/><circle cx="61" cy="42" r="6.5" fill="#fff"/>
+    <circle cx="40" cy="43" r="3" fill="${ink}"/><circle cx="62" cy="43" r="3" fill="${ink}"/>
+    <path d="M35 56h30l-6 9-4.5-5.5L50 65l-4.5-5.5L41 65z" fill="#fff"/>${cheeks}
+    ${ribbon(50,19,.9)}`;
+  }else{ /* housewife (default) */
+    body=`<circle cx="50" cy="15" r="12" fill="#6b4a35"/>
+    <path d="M18 52c0-20 14-34 32-34s32 14 32 34c0 4-1 8-3 11H21c-2-3-3-7-3-11z" fill="#6b4a35"/>
+    <ellipse cx="50" cy="48" rx="27" ry="24" fill="#ffe3d3"/>
+    <path d="M23 44c2-15 13-25 27-25s25 10 27 25c-8-9-17-13-27-13s-19 4-27 13z" fill="#6b4a35"/>
+    <circle cx="40" cy="48" r="3.4" fill="${ink}"/><circle cx="60" cy="48" r="3.4" fill="${ink}"/>
+    <circle cx="41.1" cy="46.9" r="1.1" fill="#fff"/><circle cx="61.1" cy="46.9" r="1.1" fill="#fff"/>
+    <path d="M35 41q5-3 9 0M56 41q5-3 9 0" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M43 58q7 6 14 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>${cheeks}
+    <path d="M28 96c2-14 11-22 22-22s20 8 22 22z" fill="#8fce7a"/>
+    <path d="M40 76q10 7 20 0l-3 8q-7 4-14 0z" fill="#fff"/>
+    ${ribbon(50,16,1)}`;
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${body}${basket}</svg>`;
 }
 function renderSkinDecor(){
   const wrap=$("skinDecor"); if(!wrap) return;
-  const skin=SKINS[state.settings.skin]||SKINS.green;
+  const skin=SKINS[state.settings.skin]||SKINS.housewife;
   wrap.innerHTML="";
   if(!skin.character) return;
-  const colors=skin.character==="monster" ? ["#8fce7a","#f2c14e","#7fc8bc","#f2a0a8"]
-    : skin.character==="robot" ? ["#8fb6d9","#a8c8a2","#f2c14e","#c3b2e0"]
+  const colors=skin.character==="monster" ? ["#8fce7a","#a8d89a","#7fc8bc","#b5dd9a"]
+    : skin.character==="robot" ? ["#8fb6d9","#a8c8e0","#7aa8cf","#c3d6ea"]
     : skin.character==="chick" ? ["#ffd94d","#ffe27a","#ffc93c","#fff0a8"]
+    : skin.character==="housewife" ? ["#8fce7a","#a8d89a","#f2c14e","#f6b8c1"]
     : ["#ffffff","#e6ddf5","#d9ecf7","#fde8ee"];
-  /* Peeking from screen edges / corners only: never behind item text. */
+  const add=(cls,x,y,size,rot,opacity,delay)=>{
+    const el=document.createElement("span");
+    el.className=cls;
+    if(x!==null) el.style.left=x;
+    if(y!==null) el.style.top=y;
+    el.style.width=size+"px"; el.style.height=size+"px";
+    el.style.setProperty("--char-rot",rot+"deg");
+    el.style.opacity=opacity;
+    el.style.animationDelay=delay+"s";
+    el.innerHTML=characterSvg(skin.character,colors[0],0);
+    wrap.appendChild(el);
+    return el;
+  };
+  /* Faint shadow-like character in the blank area behind the tabs. */
+  add("skin-char skin-char-tabshadow",null,"34px",168,-6,.16,0).style.right="-18px";
+  /* Clearly visible character at the top, beside the heading. */
+  add("skin-char skin-char-top",null,"0px",58,3,.96,0).style.right="52px";
+  /* Small companions peeking from the edges, varied angles. */
   const spots=[
-    [-6,2,56,-14],[92,0,48,12],[-7,19,50,10],[93,18,58,-12],
-    [-6,39,44,-8],[94,41,46,14],[-7,59,54,12],[92,61,52,-10],
-    [-6,79,50,-12],[93,81,56,10],[6,-5,44,8],[81,-5,42,-10],
-    [-6,90,48,-8],[94,90,44,12],
+    [-4,16,46,-12],[94,15,50,11],[-4,36,42,9],[95,38,44,-11],
+    [-4,57,48,11],[94,59,46,-9],[-4,78,44,-11],[95,80,50,10],
   ];
   spots.forEach(([x,y,size,rot],i)=>{
-    const el=document.createElement("span");
-    el.className="skin-char";
-    el.style.left=x+"%"; el.style.top=y+"%";
-    el.style.width=size+"px"; el.style.height=size+"px";
-    el.style.transform=`rotate(${rot}deg)`;
+    const el=add("skin-char",x+"%",y+"%",size,rot,.5,(i%4)*.9);
     el.innerHTML=characterSvg(skin.character,colors[i%colors.length],i);
-    wrap.appendChild(el);
   });
 }
 const SEED_FAVORITES = {
@@ -205,7 +221,7 @@ function seedState(){
   const favorites = [];
   return {
     version:0,stores,items:[],favorites,history:[],
-    settings:{size:"medium",showFav:true,showPast:true,skin:"green",selectedStoreId:stores[1].id,recCollapsed:false,familyShareInterestAt:null},
+    settings:{size:"medium",showFav:true,showPast:true,skin:"housewife",selectedStoreId:stores[1].id,recCollapsed:false,familyShareInterestAt:null},
     orderSeq:1,basketSeq:1,
   };
 }
@@ -223,7 +239,9 @@ function loadState(){
          the old defaults and cannot be distinguished from a manual pick. */
       if(store.type==="supermarket" && (store.icon==="cart" || store.icon==="store")) store.icon="food";
     }
-    if(parsed.settings && !SKINS[parsed.settings.skin]) parsed.settings.skin="green";
+    if(parsed.settings && !SKINS[parsed.settings.skin]) parsed.settings.skin="housewife";
+    /* v0.10: the plain green default becomes the housewife character skin. */
+    if(parsed.settings && parsed.settings.skin==="green") parsed.settings.skin="housewife";
     parsed.settings ||= {}; parsed.orderSeq ||= 1; parsed.basketSeq ||= 1;
     if(typeof parsed.settings.recCollapsed!=="boolean") parsed.settings.recCollapsed=false;
     if(!("familyShareInterestAt" in parsed.settings)) parsed.settings.familyShareInterestAt=null;
@@ -341,7 +359,12 @@ function compressPhoto(file){
 function render(){
   const store=selectedStore();
   const type=typeOf(store);
-  document.documentElement.style.setProperty("--page",(SKINS[state.settings.skin]||SKINS.green).page);
+  const skin=SKINS[state.settings.skin]||SKINS.housewife;
+  const rootStyle=document.documentElement.style;
+  rootStyle.setProperty("--page",skin.page);
+  rootStyle.setProperty("--skin-accent",skin.accent||"#ef7d1a");
+  rootStyle.setProperty("--skin-button",skin.button||"#57a85e");
+  rootStyle.setProperty("--skin-button-dark",skin.buttonDark||"#3d8b47");
   $("panel").style.setProperty("--panel",type.bg);
   $("panel").style.setProperty("--panel-ink",type.ink);
   const totalRemaining=state.items.filter(i=>!i.inBasket).length;
@@ -533,12 +556,22 @@ let suppressItemClickUntil=0;
 function wireItemDrag(row,item){
   let pointerId=null,startY=0,longTimer=null,dragging=false;
   let originIndex=0,targetIndex=0,rowHeight=0,centers=[],siblings=[];
+  let scrollAdjust=0;
   const cancelLong=()=>{ if(longTimer){clearTimeout(longTimer);longTimer=null;} };
-  row.addEventListener("contextmenu",(e)=>{ if(dragging) e.preventDefault(); });
+  /* v0.10 fix: long-press lifted the row but it would not move. The
+     browser took the vertical gesture over for list scrolling
+     (touch-action:pan-y) and cancelled the pointer. Now a non-passive
+     touchmove preventDefault while dragging keeps the gesture, the
+     context menu / callout is always suppressed on the row, and the
+     list auto-scrolls near its edges so long lists can be reordered. */
+  row.addEventListener("contextmenu",(e)=>e.preventDefault());
+  row.addEventListener("touchmove",(e)=>{
+    if(dragging) e.preventDefault();
+  },{passive:false});
   row.addEventListener("pointerdown",(e)=>{
     if(e.button!==undefined && e.button!==0) return;
     if(e.target.closest("button,input,select,textarea,a")) return;
-    pointerId=e.pointerId; startY=e.clientY; dragging=false;
+    pointerId=e.pointerId; startY=e.clientY; dragging=false; scrollAdjust=0;
     cancelLong();
     longTimer=setTimeout(()=>{
       const list=$("itemList");
@@ -556,12 +589,23 @@ function wireItemDrag(row,item){
   });
   row.addEventListener("pointermove",(e)=>{
     if(e.pointerId!==pointerId) return;
-    const dy=e.clientY-startY;
     if(!dragging){
-      if(Math.abs(dy)>8) cancelLong();
+      if(Math.abs(e.clientY-startY)>8) cancelLong();
       return;
     }
     e.preventDefault();
+    const list=$("itemList");
+    const listRect=list.getBoundingClientRect();
+    if(e.clientY<listRect.top+44 && list.scrollTop>0){
+      const before=list.scrollTop;
+      list.scrollTop=Math.max(0,list.scrollTop-9);
+      scrollAdjust+=before-list.scrollTop;
+    }else if(e.clientY>listRect.bottom-44){
+      const before=list.scrollTop;
+      list.scrollTop=list.scrollTop+9;
+      scrollAdjust-=list.scrollTop-before;
+    }
+    const dy=(e.clientY-startY)+scrollAdjust;
     row.style.transform=`translateY(${dy}px) scale(1.02)`;
     const center=centers[originIndex]+dy;
     targetIndex=centers.filter((c,i)=>i!==originIndex && c<center).length;
@@ -818,6 +862,7 @@ function openHistory({period="今日",storeId=state.settings.selectedStoreId}={}
   openSheet("購入履歴",`
     <label class="field">お店
       <select id="historyStoreSelect">
+        <option value="all" ${viewStoreId==="all"?"selected":""}>全部</option>
         ${state.stores.map(s=>
           `<option value="${s.id}" ${s.id===viewStoreId?"selected":""}>${esc(s.name)}</option>`).join("")}
       </select>
@@ -828,23 +873,31 @@ function openHistory({period="今日",storeId=state.settings.selectedStoreId}={}
     </div>
     <div id="historyList"></div>
     <p class="note">項目をタップすると、買い物リストに戻るよ。閉じると元のタブに戻るよ。</p>`,
-    ()=>{ state.settings.selectedStoreId=originalTab; render(); });
+    ()=>{ state.settings.selectedStoreId=originalTab; render(); },"history");
   const draw=()=>{
     document.querySelectorAll(".history-period-btn").forEach(btn=>{
       btn.classList.toggle("selected",btn.dataset.period===viewPeriod);
       btn.setAttribute("aria-pressed",String(btn.dataset.period===viewPeriod));
     });
     const wrap=$("historyList"); if(!wrap) return;
-    let rows=state.history.filter(h=>h.storeId===viewStoreId);
+    let rows=viewStoreId==="all" ? [...state.history]
+      : state.history.filter(h=>h.storeId===viewStoreId);
     if(viewPeriod!=="全部") rows=rows.filter(h=>historyGroup(h.date)===viewPeriod);
     rows=[...rows].reverse();
+    if(viewStoreId==="all"){
+      /* All stores: group by store (in tab order), newest first inside. */
+      const order=new Map(state.stores.map((st,i)=>[st.id,i]));
+      rows.sort((a,b)=>(order.get(a.storeId)??99)-(order.get(b.storeId)??99));
+    }
     if(!rows.length){
       wrap.innerHTML=`<div class="empty-note">${viewPeriod==="全部"?"履歴はまだないよ。":viewPeriod+"の履歴はないよ。"}</div>`; return;
     }
     wrap.innerHTML="";
     let lastGroup="";
     for(const h of rows){
-      const group=historyGroup(h.date);
+      const group=viewStoreId==="all"
+        ? storeById(h.storeId).name+(viewPeriod==="全部"?"・"+historyGroup(h.date):"")
+        : historyGroup(h.date);
       if(group!==lastGroup){
         const title=document.createElement("div");
         title.className="history-group-title"; title.textContent=group;
@@ -929,14 +982,17 @@ function registerPass(){
 
 /* ---------- sheets ---------- */
 let sheetOnClose=null;
-function openSheet(title,html,onClose=null){
+function openSheet(title,html,onClose=null,kind=""){
   $("sheetTitle").textContent=title;
   $("sheetBody").innerHTML=html;
   $("sheetBackdrop").hidden=false;
+  $("sheet").dataset.kind=kind;
+  $("sheet").style.transform=""; $("sheet").style.opacity="";
   sheetOnClose=onClose;
 }
 function closeSheet(){
   $("sheetBackdrop").hidden=true;
+  $("sheet").style.transform=""; $("sheet").style.opacity="";
   $("sheetBody").innerHTML="";
   const cb=sheetOnClose; sheetOnClose=null;
   if(cb) cb();
@@ -1051,7 +1107,7 @@ function openSettings(){
   openSheet("設定・編集",`
     <div class="field">スキン
       <div class="skin-row">${Object.entries(SKINS).map(([key,s])=>
-        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[s.character]||"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
+        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,{housewife:"#8fce7a",monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[s.character]||"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
       </div>
     </div>
     <div class="field">お店
@@ -1082,7 +1138,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.9<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.10<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1187,7 +1243,7 @@ async function allPhotos(){
 async function exportBackup(){
   try{
     const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:9,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:10,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     const file=new File([blob],name,{type:"application/json"});
@@ -1215,7 +1271,7 @@ async function importBackup(file){
       if(!store.icon || !ICONS[store.icon]) store.icon=(STORE_TYPES[store.type]||STORE_TYPES.other).icon;
       if(store.type==="supermarket" && (store.icon==="cart"||store.icon==="store")) store.icon="food";
     }
-    if(!SKINS[next.settings.skin]) next.settings.skin="green";
+    if(!SKINS[next.settings.skin] || next.settings.skin==="green") next.settings.skin="housewife";
     if(typeof next.settings.recCollapsed!=="boolean") next.settings.recCollapsed=false;
     if(!("familyShareInterestAt" in next.settings)) next.settings.familyShareInterestAt=null;
     if(!next.stores.some(x=>x.id===next.settings.selectedStoreId))
@@ -1402,41 +1458,62 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
   closePhotoViewer(); render(); showToast("写真を消したよ");
 });
 
-/* Swipe the add frame down by its handle (or destination header) to hide
-   it, like pulling a sheet away. The chevron button does the same. */
-(function wireDrawerSwipe(){
-  const drawer=$("addDrawer");
-  if(!drawer) return;
-  let pointerId=null,startY=0,startT=0,dy=0;
-  const targets=[$("addDrawerHandle"),drawer.querySelector(".add-drawer-destination")].filter(Boolean);
-  for(const el of targets){
-    el.addEventListener("pointerdown",(e)=>{
-      if(!addDrawerOpen) return;
-      if(e.target.closest("button,input,select,textarea,a")) return;
-      pointerId=e.pointerId; startY=e.clientY; startT=Date.now(); dy=0;
-      drawer.classList.add("drawer-dragging");
+/* Swipe down to hide: the add frame and the history sheet. v0.10:
+   the swipe area is the whole upper/middle part of the frame, not
+   only the top bar. Gestures starting on buttons/inputs/selects are
+   ignored, and a scrollable area only hands the gesture over when it
+   is already scrolled to its top, so inner scrolling keeps working. */
+function wireSwipeDown(el,{isOpen,close,scrollEl=null}){
+  if(!el) return;
+  let pointerId=null,startY=0,startX=0,startT=0,dy=0,active=false;
+  el.addEventListener("pointerdown",(e)=>{
+    if(!isOpen()) return;
+    if(e.target.closest("button,input,select,textarea,a")) return;
+    pointerId=e.pointerId; startY=e.clientY; startX=e.clientX;
+    startT=Date.now(); dy=0; active=false;
+  });
+  el.addEventListener("pointermove",(e)=>{
+    if(e.pointerId!==pointerId) return;
+    const moveY=e.clientY-startY, moveX=e.clientX-startX;
+    if(!active){
+      if(moveY<10 || moveY<Math.abs(moveX)) return;
+      if(scrollEl && scrollEl.scrollTop>2) { pointerId=null; return; }
+      active=true;
+      el.classList.add("swipe-dragging");
       try{ el.setPointerCapture(pointerId); }catch(err){}
-    });
-    el.addEventListener("pointermove",(e)=>{
-      if(e.pointerId!==pointerId) return;
-      dy=Math.max(0,e.clientY-startY);
-      if(dy>4) e.preventDefault();
-      drawer.style.transform=`translateY(${dy}px)`;
-      drawer.style.opacity=String(Math.max(.35,1-dy/320));
-    });
-    const finish=(e)=>{
-      if(e.pointerId!==pointerId) return;
-      pointerId=null;
-      drawer.classList.remove("drawer-dragging");
-      drawer.style.transform=""; drawer.style.opacity="";
-      const fast=dy>36 && Date.now()-startT<350;
-      if(dy>80 || fast) closeAddDrawer();
-      dy=0;
-    };
-    el.addEventListener("pointerup",finish);
-    el.addEventListener("pointercancel",finish);
-  }
-})();
+    }
+    dy=Math.max(0,moveY);
+    e.preventDefault();
+    el.style.transform=`translateY(${dy}px)`;
+    el.style.opacity=String(Math.max(.35,1-dy/340));
+  });
+  el.addEventListener("touchmove",(e)=>{
+    if(active) e.preventDefault();
+  },{passive:false});
+  const finish=(e)=>{
+    if(e.pointerId!==pointerId) return;
+    pointerId=null;
+    if(!active) return;
+    active=false;
+    el.classList.remove("swipe-dragging");
+    el.style.transform=""; el.style.opacity="";
+    const fast=dy>36 && Date.now()-startT<350;
+    if(dy>80 || fast) close();
+    dy=0;
+  };
+  el.addEventListener("pointerup",finish);
+  el.addEventListener("pointercancel",finish);
+}
+wireSwipeDown($("addDrawer"),{
+  isOpen:()=>addDrawerOpen,
+  close:closeAddDrawer,
+  scrollEl:$("addDrawer"),
+});
+wireSwipeDown($("sheet"),{
+  isOpen:()=>$("sheet").dataset.kind==="history" && !$("sheetBackdrop").hidden,
+  close:closeSheet,
+  scrollEl:$("sheet"),
+});
 
 /* Horizontal swipe on the item list switches to the adjacent store tab.
    Vertical scrolling is left to the browser (touch-action:pan-y); swipes

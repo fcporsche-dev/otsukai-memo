@@ -770,3 +770,45 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-y:hidden}
   .item-list.tab-slide-from-right,.item-list.tab-slide-from-left{animation-duration:.01ms}
   .item-row{transition-duration:.01ms}
 }
+
+/* ===== v0.10 fixes ===== */
+/* Per-character button / accent colours (set from SKINS in app.js). */
+:root{--skin-accent:#ef7d1a;--skin-button:#57a85e;--skin-button-dark:#3d8b47}
+.remaining-count{color:var(--skin-accent)}
+.register-btn,.primary-btn{
+  background:linear-gradient(145deg,var(--skin-button),var(--skin-button-dark));
+}
+.add-btn{background:var(--skin-accent)}
+.add-item-fab{background:var(--skin-accent)}
+.add-item-fab.open{background:linear-gradient(145deg,#9fdcf2,#62b9dc)}
+.sort-move-btn{background:var(--skin-button-dark)}
+.history-period-btn.selected{background:var(--skin-button-dark);border-color:var(--skin-button-dark)}
+.badge{background:var(--skin-accent)}
+.basket-btn.on{color:var(--skin-accent)}
+.edit-top-btn{background:linear-gradient(145deg,var(--skin-button),var(--skin-button-dark))}
+.skin-preview{width:30px;height:30px}
+/* Character placement: clearly visible at the top, a faint shadow-like
+   figure in the blank area behind the tabs, small companions at the
+   edges. All behind the UI (decor z-index 0), never over text. */
+.skin-char{
+  transform:rotate(var(--char-rot,0deg));
+  animation:skinBob 3.6s ease-in-out infinite alternate;
+  will-change:transform;
+}
+@keyframes skinBob{
+  from{transform:rotate(var(--char-rot,0deg)) translateY(0)}
+  to{transform:rotate(var(--char-rot,0deg)) translateY(-4px)}
+}
+.skin-char-top{z-index:0;filter:drop-shadow(0 3px 5px rgba(60,90,60,.18))}
+.skin-char-tabshadow{filter:grayscale(.25)}
+@media (prefers-reduced-motion:reduce){
+  .skin-char{animation:none}
+}
+/* Item long-press reorder: no callout/selection while holding a row. */
+.item-row{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+.item-row.item-dragging{touch-action:none}
+/* Larger swipe-down area for the add frame / history sheet. */
+.add-drawer.swipe-dragging,.sheet.swipe-dragging{transition:none}
+.add-drawer-handle{padding:6px 0 8px}
