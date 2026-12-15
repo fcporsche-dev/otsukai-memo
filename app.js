@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.10 - data stays on this device only. */
+/* おつかいメモ v0.11 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -82,15 +82,15 @@ const STORE_TYPES = {
   other:{label:"その他",icon:"bag",bg:"#e8e8e8",ink:"#555f58"},
 };
 const SKINS = {
-  housewife:{label:"おかあさん",page:"#f4f8ef",character:"housewife",accent:"#ef7d1a",button:"#57a85e",buttonDark:"#3d8b47"},
-  green:{label:"みどり",page:"#f4f8ef",accent:"#ef7d1a",button:"#57a85e",buttonDark:"#3d8b47"},
-  sakura:{label:"さくら",page:"#fdf3f4",accent:"#e86a92",button:"#e88ca8",buttonDark:"#d96b8f"},
-  sky:{label:"そら",page:"#f0f6fb",accent:"#4a9fd8",button:"#67b7d6",buttonDark:"#3f86ad"},
-  yellow:{label:"きいろ",page:"#fdf9ec",accent:"#e8a812",button:"#e8b93e",buttonDark:"#c9961a"},
-  monster:{label:"怪獣",page:"#eef6e9",character:"monster",accent:"#7fc46a",button:"#57a85e",buttonDark:"#357a3e"},
-  robot:{label:"ロボット",page:"#eef3f8",character:"robot",accent:"#5b9bd5",button:"#7aa8cf",buttonDark:"#4a7ca8"},
-  ghost:{label:"おばけ",page:"#f3f0fa",character:"ghost",accent:"#9b8bd4",button:"#b3a6dd",buttonDark:"#8577bd"},
-  chick:{label:"ひよこ",page:"#fff8e6",character:"chick",accent:"#f2a71b",button:"#f6c445",buttonDark:"#dd9a12"},
+  housewife:{label:"おかあさん",page:"#dff2c9",panel:"#c9edae",character:"housewife",accent:"#e85d04",button:"#2f9e44",buttonDark:"#1f7a33"},
+  green:{label:"みどり",page:"#d8f3dc",panel:"#a9dfb8",accent:"#e85d04",button:"#2b9348",buttonDark:"#1b6b34"},
+  sakura:{label:"さくら",page:"#ffd6e0",panel:"#ffb3c6",accent:"#d6336c",button:"#e64980",buttonDark:"#b51f57"},
+  sky:{label:"そら",page:"#cfe8ff",panel:"#8ec9f7",accent:"#1971c2",button:"#228be6",buttonDark:"#14639f"},
+  yellow:{label:"きいろ",page:"#fff0b3",panel:"#ffd95e",accent:"#d9480f",button:"#f08c00",buttonDark:"#c25e00"},
+  monster:{label:"怪獣",page:"#c8f4cf",panel:"#7fe08f",character:"monster",accent:"#0b7285",button:"#0ca678",buttonDark:"#087f5b"},
+  robot:{label:"ロボット",page:"#dbeafe",panel:"#93bcf5",character:"robot",accent:"#1d4ed8",button:"#2563eb",buttonDark:"#1e40af"},
+  ghost:{label:"おばけ",page:"#e5dbff",panel:"#bda6f2",character:"ghost",accent:"#6d28d9",button:"#7c3aed",buttonDark:"#5520a8"},
+  chick:{label:"ひよこ",page:"#fff3bf",panel:"#ffd43b",character:"chick",accent:"#e8590c",button:"#f59f00",buttonDark:"#c76a00"},
 };
 function characterSvg(kind,color,seed=0){
   /* v0.10: every character shares the same pose - holding a shopping
@@ -185,9 +185,9 @@ function renderSkinDecor(){
     return el;
   };
   /* Faint shadow-like character in the blank area behind the tabs. */
-  add("skin-char skin-char-tabshadow",null,"34px",168,-6,.16,0).style.right="-18px";
+  add("skin-char skin-char-tabshadow",null,"58px",154,-6,.24,0).style.right="2px";
   /* Clearly visible character at the top, beside the heading. */
-  add("skin-char skin-char-top",null,"0px",58,3,.96,0).style.right="52px";
+  add("skin-char skin-char-top",null,"-2px",64,3,.98,0).style.right="50px";
   /* Small companions peeking from the edges, varied angles. */
   const spots=[
     [-4,16,46,-12],[94,15,50,11],[-4,36,42,9],[95,38,44,-11],
@@ -221,7 +221,7 @@ function seedState(){
   const favorites = [];
   return {
     version:0,stores,items:[],favorites,history:[],
-    settings:{size:"medium",showFav:true,showPast:true,skin:"housewife",selectedStoreId:stores[1].id,recCollapsed:false,familyShareInterestAt:null},
+    settings:{size:"medium",showFav:true,showPast:true,skin:"housewife",selectedStoreId:stores[1].id,recCollapsed:false,familyShareInterestAt:null,lastAddMethod:"manual"},
     orderSeq:1,basketSeq:1,
   };
 }
@@ -245,6 +245,7 @@ function loadState(){
     parsed.settings ||= {}; parsed.orderSeq ||= 1; parsed.basketSeq ||= 1;
     if(typeof parsed.settings.recCollapsed!=="boolean") parsed.settings.recCollapsed=false;
     if(!("familyShareInterestAt" in parsed.settings)) parsed.settings.familyShareInterestAt=null;
+    if(parsed.settings.lastAddMethod!=="recommendation") parsed.settings.lastAddMethod="manual";
     if(!parsed.stores.some(s=>s.id===parsed.settings.selectedStoreId)){
       parsed.settings.selectedStoreId = parsed.stores[1]?.id || parsed.stores[0].id;
     }
@@ -362,10 +363,11 @@ function render(){
   const skin=SKINS[state.settings.skin]||SKINS.housewife;
   const rootStyle=document.documentElement.style;
   rootStyle.setProperty("--page",skin.page);
+  rootStyle.setProperty("--skin-panel",skin.panel||skin.page);
   rootStyle.setProperty("--skin-accent",skin.accent||"#ef7d1a");
   rootStyle.setProperty("--skin-button",skin.button||"#57a85e");
   rootStyle.setProperty("--skin-button-dark",skin.buttonDark||"#3d8b47");
-  $("panel").style.setProperty("--panel",type.bg);
+  $("panel").style.setProperty("--panel",skin.panel||type.bg);
   $("panel").style.setProperty("--panel-ink",type.ink);
   const totalRemaining=state.items.filter(i=>!i.inBasket).length;
   $("remainingCount").textContent=totalRemaining;
@@ -414,7 +416,7 @@ function renderTabs(){
     btn.type="button";
     btn.className="store-tab"+(store.id===state.settings.selectedStoreId?" selected":"");
     btn.dataset.storeId=store.id;
-    btn.style.setProperty("--tab-bg",type.bg);
+    btn.style.setProperty("--tab-bg",store.id===state.settings.selectedStoreId ? (SKINS[state.settings.skin]?.panel||type.bg) : type.bg);
     btn.style.setProperty("--tab-ink",type.ink);
     const selected=store.id===state.settings.selectedStoreId;
     const iconId=storeIcon(store);
@@ -770,6 +772,7 @@ function renderRecommendations(){
     const storeName=(destId==="undecided")?` <small>${esc(storeById(rec.storeId).name)}</small>`:"";
     chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
     chip.addEventListener("click",()=>{
+      state.settings.lastAddMethod="recommendation";
       addItem(rec.name,destId);
       lastAddedDestId=destId;
       showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
@@ -1138,7 +1141,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.10<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.11<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1356,16 +1359,21 @@ function openAddDrawer(){
   fab.textContent="⌄";
   fab.setAttribute("aria-expanded","true");
   fab.setAttribute("aria-label","追加欄を閉じる");
-  /* Wife feedback (v0.9): pressing + should put the cursor in the manual
-     input right away so typing can start immediately. Focus inside the
-     tap handler so iOS raises the keyboard. */
-  const input=$("manualInput");
-  try{ input.focus({preventScroll:true}); }catch(e){ input.focus(); }
+  /* v0.11: remember how the user added last time. Manual last time ->
+     focus for immediate typing; recommendation last time -> do not
+     focus, so the keyboard does not cover the recommendations. */
+  if(state.settings.lastAddMethod!=="recommendation"){
+    const input=$("manualInput");
+    try{ input.focus({preventScroll:true}); }catch(e){ input.focus(); }
+  } else if(document.activeElement===$("manualInput")){
+    $("manualInput").blur();
+  }
 }
 function closeAddDrawer(){
   addDrawerOpen=false;
   const drawer=$("addDrawer"), fab=$("addItemFab");
-  drawer.classList.remove("open");
+  drawer.classList.remove("open","swipe-dragging");
+  drawer.style.transform=""; drawer.style.opacity="";
   drawer.setAttribute("aria-hidden","true");
   fab.classList.remove("open");
   fab.textContent="＋";
@@ -1414,11 +1422,17 @@ $("manualQtyMinus").addEventListener("click",()=>{
 $("manualQtyPlus").addEventListener("click",()=>{
   manualQty=Math.min(99,manualQty+1); $("manualQtyNum").textContent=manualQty;
 });
+$("manualInput").addEventListener("focus",()=>{
+  if(state.settings.lastAddMethod!=="manual"){
+    state.settings.lastAddMethod="manual"; save();
+  }
+});
 $("manualForm").addEventListener("submit",(e)=>{
   e.preventDefault();
   const input=$("manualInput");
   const name=input.value.trim();
   if(!name) return;
+  state.settings.lastAddMethod="manual";
   addItem(name,manualStoreId,manualQty);
   lastAddedDestId=manualStoreId;
   input.value=""; manualQty=1; $("manualQtyNum").textContent="1";
@@ -1458,51 +1472,87 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
   closePhotoViewer(); render(); showToast("写真を消したよ");
 });
 
-/* Swipe down to hide: the add frame and the history sheet. v0.10:
-   the swipe area is the whole upper/middle part of the frame, not
-   only the top bar. Gestures starting on buttons/inputs/selects are
-   ignored, and a scrollable area only hands the gesture over when it
-   is already scrolled to its top, so inner scrolling keeps working. */
+/* Swipe down to hide: the add frame and the history sheet. v0.11:
+   the gesture may start anywhere in the frame - top bar, middle or
+   lower area, including on buttons/chips/history rows - not only the
+   handle. Text inputs/selects are excluded so typing/selection is
+   untouched. While the frame's own scroll is not at its top, the
+   gesture scrolls the content first; once it reaches the top,
+   continuing downward drags the frame itself. A plain tap still
+   clicks normally; the click after a real drag is suppressed. */
 function wireSwipeDown(el,{isOpen,close,scrollEl=null}){
   if(!el) return;
-  let pointerId=null,startY=0,startX=0,startT=0,dy=0,active=false;
-  el.addEventListener("pointerdown",(e)=>{
-    if(!isOpen()) return;
-    if(e.target.closest("button,input,select,textarea,a")) return;
-    pointerId=e.pointerId; startY=e.clientY; startX=e.clientX;
-    startT=Date.now(); dy=0; active=false;
-  });
-  el.addEventListener("pointermove",(e)=>{
-    if(e.pointerId!==pointerId) return;
-    const moveY=e.clientY-startY, moveX=e.clientX-startX;
+  let tracking=false,active=false,startX=0,startY=0,startT=0,dy=0,suppressClickUntil=0;
+  const excluded=(t)=>t.closest("input,select,textarea,[contenteditable]");
+  const begin=(x,y,target)=>{
+    if(!isOpen() || excluded(target)) { tracking=false; return; }
+    tracking=true; active=false; startX=x; startY=y; startT=Date.now(); dy=0;
+  };
+  const move=(x,y,prevent)=>{
+    if(!tracking) return;
+    if(scrollEl && scrollEl.scrollTop>2 && !active){
+      /* Inner content still has somewhere to scroll up to: let it
+         scroll, and re-anchor so reaching the top hands over. */
+      startX=x; startY=y; startT=Date.now();
+      return;
+    }
+    const moveY=y-startY, moveX=x-startX;
     if(!active){
-      if(moveY<10 || moveY<Math.abs(moveX)) return;
-      if(scrollEl && scrollEl.scrollTop>2) { pointerId=null; return; }
+      if(moveY<8 || moveY<Math.abs(moveX)*1.2) return;
       active=true;
       el.classList.add("swipe-dragging");
-      try{ el.setPointerCapture(pointerId); }catch(err){}
     }
     dy=Math.max(0,moveY);
-    e.preventDefault();
+    prevent();
     el.style.transform=`translateY(${dy}px)`;
     el.style.opacity=String(Math.max(.35,1-dy/340));
-  });
-  el.addEventListener("touchmove",(e)=>{
-    if(active) e.preventDefault();
-  },{passive:false});
-  const finish=(e)=>{
-    if(e.pointerId!==pointerId) return;
-    pointerId=null;
+  };
+  const finish=()=>{
+    if(!tracking) return;
+    tracking=false;
     if(!active) return;
     active=false;
+    suppressClickUntil=Date.now()+400;
     el.classList.remove("swipe-dragging");
     el.style.transform=""; el.style.opacity="";
-    const fast=dy>36 && Date.now()-startT<350;
-    if(dy>80 || fast) close();
+    const fast=dy>32 && Date.now()-startT<400;
+    if(dy>72 || fast) close();
     dy=0;
   };
-  el.addEventListener("pointerup",finish);
-  el.addEventListener("pointercancel",finish);
+  el.addEventListener("touchstart",(e)=>{
+    if(e.touches.length!==1) { tracking=false; return; }
+    const t=e.touches[0];
+    begin(t.clientX,t.clientY,e.target);
+  },{passive:true});
+  el.addEventListener("touchmove",(e)=>{
+    if(e.touches.length!==1) return;
+    const t=e.touches[0];
+    move(t.clientX,t.clientY,()=>e.preventDefault());
+  },{passive:false});
+  el.addEventListener("touchend",finish);
+  el.addEventListener("touchcancel",finish);
+  /* Mouse / pen (desktop checking): same gesture via pointer events. */
+  let pointerId=null;
+  el.addEventListener("pointerdown",(e)=>{
+    if(e.pointerType==="touch") return;
+    pointerId=e.pointerId;
+    begin(e.clientX,e.clientY,e.target);
+  });
+  el.addEventListener("pointermove",(e)=>{
+    if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
+    move(e.clientX,e.clientY,()=>e.preventDefault());
+  });
+  const pointerFinish=(e)=>{
+    if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
+    pointerId=null; finish();
+  };
+  el.addEventListener("pointerup",pointerFinish);
+  el.addEventListener("pointercancel",pointerFinish);
+  el.addEventListener("click",(e)=>{
+    if(Date.now()<suppressClickUntil){
+      e.preventDefault(); e.stopPropagation();
+    }
+  },true);
 }
 wireSwipeDown($("addDrawer"),{
   isOpen:()=>addDrawerOpen,

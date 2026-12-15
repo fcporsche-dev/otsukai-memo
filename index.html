@@ -73,8 +73,6 @@
         <label id="recStoreWrap" class="rec-store-wrap"><span id="recStoreLabel">追加先のお店</span>
           <select id="recStoreSelect" class="rec-store-select" aria-label="追加先のお店を選ぶ"></select>
         </label>
-        <button id="favToggle" class="mini-toggle" type="button"></button>
-        <button id="pastToggle" class="mini-toggle" type="button"></button>
       </div>
 
       <div class="add-drawer-section">
@@ -96,6 +94,10 @@
           <span>おすすめ追加（タップで追加）</span><span id="recCollapseChevron" class="rec-collapse-chevron" aria-hidden="true">⌄</span>
         </button>
         <div id="recCollapseBody" class="rec-collapse-body">
+          <div class="rec-toggle-row" aria-label="おすすめの表示切り替え">
+            <button id="favToggle" class="mini-toggle" type="button"></button>
+            <button id="pastToggle" class="mini-toggle" type="button"></button>
+          </div>
           <p id="recNote" class="rec-note"></p>
           <div id="recList" class="rec-list"></div>
         </div>
