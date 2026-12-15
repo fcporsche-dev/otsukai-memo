@@ -709,3 +709,64 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-y:hidden}
   .sort-destination-select,.sort-move-btn{height:36px}
   .sort-status{font-size:11.5px}
 }
+
+/* ===== v0.9 fixes ===== */
+/* 8. Photo viewer buttons: white background must carry dark text
+   (inherited white text made 「写真を変更」 invisible). */
+.photo-viewer-actions .sub-btn{color:var(--ink);background:#fff;font-size:15px;padding:11px 18px}
+.photo-viewer-actions .sub-btn.danger{color:#b23a2e}
+/* 2. Add frame handle + swipe-down drag; chevron close button. */
+.add-drawer-handle{
+  display:flex;justify-content:center;padding:2px 0 4px;margin:-4px 0 -4px;
+  cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
+}
+.add-drawer-handle-bar{
+  width:52px;height:6px;border-radius:999px;background:#c3d2c6;display:block;
+}
+.add-drawer.drawer-dragging{transition:none}
+.add-drawer-destination{touch-action:pan-y}
+.add-item-fab.open{font-size:30px;line-height:1;padding-bottom:9px}
+/* 6. Recommendations collapsible heading. */
+.rec-collapse-btn{
+  width:100%;border:none;background:transparent;padding:2px 0;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;text-align:left;
+  font:inherit;
+}
+.rec-collapse-chevron{font-size:20px;line-height:1;color:var(--panel-ink);padding:0 4px}
+.rec-collapse-body[hidden]{display:none}
+/* 7. Smooth slide when switching tabs by swipe/tap. */
+@keyframes tabSlideFromRight{from{transform:translateX(34px);opacity:.25}to{transform:translateX(0);opacity:1}}
+@keyframes tabSlideFromLeft{from{transform:translateX(-34px);opacity:.25}to{transform:translateX(0);opacity:1}}
+.item-list.tab-slide-from-right{animation:tabSlideFromRight .26s ease}
+.item-list.tab-slide-from-left{animation:tabSlideFromLeft .26s ease}
+/* 4. Long-press item reorder. */
+.item-row{transition:transform .18s ease}
+.item-row.item-dragging{
+  transition:none;position:relative;z-index:6;will-change:transform;
+  box-shadow:0 10px 24px rgba(45,70,50,.28);outline:2px solid rgba(61,139,71,.5);
+}
+/* 9. History period selector. */
+.history-period-row{display:flex;gap:6px;flex-wrap:wrap}
+.history-period-btn{
+  flex:1 1 auto;border:1px solid var(--line);background:#fff;border-radius:999px;
+  padding:8px 10px;font-size:13.5px;font-weight:800;color:var(--muted);cursor:pointer;
+}
+.history-period-btn.selected{background:#3d8b47;border-color:#3d8b47;color:#fff}
+/* 5. Recommendation manager. */
+.rec-manager-form{display:flex;gap:8px}
+.rec-manager-form input{
+  flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:12px;
+  padding:12px;font-size:16px;color:var(--ink);background:#fff;
+}
+.rec-manager-list{display:flex;flex-direction:column;gap:7px}
+.rec-manager-row{
+  display:flex;align-items:center;gap:8px;border:1px solid var(--line);
+  border-radius:13px;padding:8px 10px;background:#fffdf4;
+}
+.rec-manager-row .mark{color:var(--star)}
+.rec-manager-row .grow{flex:1;font-weight:700;min-width:0;overflow-wrap:anywhere}
+#recManagerClearBtn:disabled{opacity:.45}
+@media (prefers-reduced-motion:reduce){
+  .item-list.tab-slide-from-right,.item-list.tab-slide-from-left{animation-duration:.01ms}
+  .item-row{transition-duration:.01ms}
+}

@@ -199,15 +199,13 @@ function seedState(){
     {id:uid(),name:"ダイソー",type:"hundred",icon:"coin"},
     {id:uid(),name:"ナフコ",type:"homecenter",icon:"tools"},
   ];
+  /* v0.9: no default recommendations. The list is built by the user
+     (star button / settings recommendation manager). Existing users'
+     favorites, including old defaults they kept, are untouched. */
   const favorites = [];
-  for(const store of stores){
-    for(const name of (SEED_FAVORITES[store.name] || [])){
-      favorites.push({id:uid(),name,storeId:store.id});
-    }
-  }
   return {
     version:0,stores,items:[],favorites,history:[],
-    settings:{size:"medium",showFav:true,showPast:true,skin:"green",selectedStoreId:stores[1].id},
+    settings:{size:"medium",showFav:true,showPast:true,skin:"green",selectedStoreId:stores[1].id,recCollapsed:false,familyShareInterestAt:null},
     orderSeq:1,basketSeq:1,
   };
 }
@@ -227,6 +225,8 @@ function loadState(){
     }
     if(parsed.settings && !SKINS[parsed.settings.skin]) parsed.settings.skin="green";
     parsed.settings ||= {}; parsed.orderSeq ||= 1; parsed.basketSeq ||= 1;
+    if(typeof parsed.settings.recCollapsed!=="boolean") parsed.settings.recCollapsed=false;
+    if(!("familyShareInterestAt" in parsed.settings)) parsed.settings.familyShareInterestAt=null;
     if(!parsed.stores.some(s=>s.id===parsed.settings.selectedStoreId)){
       parsed.settings.selectedStoreId = parsed.stores[1]?.id || parsed.stores[0].id;
     }
@@ -357,13 +357,21 @@ function render(){
   $("pastToggle").classList.toggle("on",!!state.settings.showPast);
   save();
 }
-function selectStore(storeId,{scrollTab=true}={}){
+function selectStore(storeId,{scrollTab=true,animateDir=0}={}){
   if(!state.stores.some(s=>s.id===storeId)) return;
   if(storeId!=="undecided") sortSelectedIds.clear();
   state.settings.selectedStoreId=storeId;
   manualStoreId=storeId; recDestId=storeId;
   render();
   if(scrollTab) ensureTabVisible(storeId);
+  if(animateDir){
+    const list=$("itemList");
+    const cls=animateDir>0?"tab-slide-from-right":"tab-slide-from-left";
+    list.classList.remove("tab-slide-from-right","tab-slide-from-left");
+    void list.offsetWidth;
+    list.classList.add(cls);
+    list.addEventListener("animationend",()=>list.classList.remove(cls),{once:true});
+  }
 }
 /* Scroll only the tab bar itself (never the page/panel), instantly and
    only as far as needed, so dragging/selecting tabs does not jump. */
@@ -394,7 +402,9 @@ function renderTabs(){
     btn.setAttribute("aria-label",store.name+"（長押しで並べ替え）");
     btn.addEventListener("click",()=>{
       if(Date.now()<suppressTabClickUntil) return;
-      selectStore(store.id);
+      const from=state.stores.findIndex(x=>x.id===state.settings.selectedStoreId);
+      const to=state.stores.findIndex(x=>x.id===store.id);
+      selectStore(store.id,{animateDir:Math.sign(to-from)});
     });
     wireTabDrag(btn);
     nav.appendChild(btn);
@@ -509,10 +519,83 @@ function itemRow(item){
   });
   row.querySelector('[data-act="plus"]').addEventListener("click",()=>{item.qty++;render();});
   row.querySelector(".trash").addEventListener("click",()=>openDeleteConfirm(item));
-  row.querySelector(".item-name").addEventListener("click",()=>openEditItem(item));
+  row.querySelector(".item-name").addEventListener("click",()=>{ if(Date.now()<suppressItemClickUntil) return; openEditItem(item); });
   const cameraBtn=row.querySelector(".camera");
   if(cameraBtn) cameraBtn.addEventListener("click",()=>openPhotoViewer(item));
+  if(!item.inBasket) wireItemDrag(row,item);
   return row;
+}
+/* Long-press an item to reorder it (shopping order). The row follows the
+   finger, siblings slide aside, and the new order is saved in item.order.
+   A quick tap still edits (name) / checks (cart); moving before the
+   long-press fires cancels it so vertical scrolling keeps working. */
+let suppressItemClickUntil=0;
+function wireItemDrag(row,item){
+  let pointerId=null,startY=0,longTimer=null,dragging=false;
+  let originIndex=0,targetIndex=0,rowHeight=0,centers=[],siblings=[];
+  const cancelLong=()=>{ if(longTimer){clearTimeout(longTimer);longTimer=null;} };
+  row.addEventListener("contextmenu",(e)=>{ if(dragging) e.preventDefault(); });
+  row.addEventListener("pointerdown",(e)=>{
+    if(e.button!==undefined && e.button!==0) return;
+    if(e.target.closest("button,input,select,textarea,a")) return;
+    pointerId=e.pointerId; startY=e.clientY; dragging=false;
+    cancelLong();
+    longTimer=setTimeout(()=>{
+      const list=$("itemList");
+      siblings=[...list.querySelectorAll(".item-row")];
+      originIndex=siblings.indexOf(row); targetIndex=originIndex;
+      if(originIndex<0) return;
+      dragging=true; suppressItemClickUntil=Date.now()+600;
+      const rect=row.getBoundingClientRect();
+      rowHeight=rect.height+8; /* row + list gap */
+      centers=siblings.map(el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;});
+      row.classList.add("item-dragging");
+      try{ row.setPointerCapture(pointerId); }catch(err){}
+      if(navigator.vibrate) navigator.vibrate(12);
+    },450);
+  });
+  row.addEventListener("pointermove",(e)=>{
+    if(e.pointerId!==pointerId) return;
+    const dy=e.clientY-startY;
+    if(!dragging){
+      if(Math.abs(dy)>8) cancelLong();
+      return;
+    }
+    e.preventDefault();
+    row.style.transform=`translateY(${dy}px) scale(1.02)`;
+    const center=centers[originIndex]+dy;
+    targetIndex=centers.filter((c,i)=>i!==originIndex && c<center).length;
+    siblings.forEach((el,i)=>{
+      if(el===row) return;
+      let shift=0;
+      if(originIndex<targetIndex && i>originIndex && i<=targetIndex) shift=-rowHeight;
+      else if(originIndex>targetIndex && i<originIndex && i>=targetIndex) shift=rowHeight;
+      el.style.transform=shift?`translateY(${shift}px)`:"";
+    });
+  });
+  const finish=(e)=>{
+    if(e.pointerId!==pointerId) return;
+    cancelLong(); pointerId=null;
+    if(!dragging) return;
+    dragging=false;
+    suppressItemClickUntil=Date.now()+600;
+    row.classList.remove("item-dragging");
+    for(const el of siblings) el.style.transform="";
+    if(targetIndex!==originIndex){
+      const remaining=remainingOf(item.storeId);
+      const from=remaining.findIndex(i=>i.id===item.id);
+      if(from>=0){
+        const [moved]=remaining.splice(from,1);
+        remaining.splice(Math.max(0,Math.min(targetIndex,remaining.length)),0,moved);
+        remaining.forEach((it,i)=>{ it.order=i+1; });
+        state.orderSeq=Math.max(state.orderSeq,remaining.length+1);
+        showToast("順番を変えたよ");
+      }
+    }
+    render();
+  };
+  row.addEventListener("pointerup",finish);
+  row.addEventListener("pointercancel",finish);
 }
 function renderList(){
   const list=$("itemList");
@@ -554,6 +637,7 @@ async function openBasketDetail(item){
       ${item.photoId?`<img id="basketDetailPhoto" class="basket-detail-photo" alt="${esc(item.name)}の写真">`:""}
       <button type="button" class="primary-btn" id="basketReturnBtn">リストに戻す</button>
       <button type="button" class="sub-btn" id="basketEditBtn">編集する</button>
+      <button type="button" class="sub-btn danger" id="basketDeleteBtn">削除する</button>
     </div>`);
   $("basketReturnBtn").addEventListener("click",()=>{
     item.inBasket=false;
@@ -561,6 +645,7 @@ async function openBasketDetail(item){
     showToast(item.name+"をリストに戻したよ");
   });
   $("basketEditBtn").addEventListener("click",()=>openEditItem(item));
+  $("basketDeleteBtn").addEventListener("click",()=>openDeleteConfirm(item));
   if(item.photoId){
     let dataUrl=photoCache.get(item.photoId);
     if(!dataUrl){
@@ -600,6 +685,14 @@ function recommendations(sourceStoreId){
   return result;
 }
 function renderRecommendations(){
+  const collapsed=!!state.settings.recCollapsed;
+  const body=$("recCollapseBody"), toggle=$("recCollapseBtn");
+  if(body) body.hidden=collapsed;
+  if(toggle){
+    toggle.setAttribute("aria-expanded",String(!collapsed));
+    const chev=$("recCollapseChevron");
+    if(chev) chev.textContent=collapsed?"›":"⌄";
+  }
   const wrap=$("recList"); wrap.innerHTML="";
   if(!state.stores.some(s=>s.id===recDestId)) recDestId=state.settings.selectedStoreId;
   /* One destination is shared by manual input and recommendations.
@@ -717,26 +810,36 @@ function historyGroup(dateStr){
   if(diff<=7) return "先週";
   return "それ以前";
 }
-function openHistory({todayOnly=false,storeId=state.settings.selectedStoreId}={}){
+const HISTORY_PERIODS=["今日","昨日","先週","それ以前","全部"];
+function openHistory({period="今日",storeId=state.settings.selectedStoreId}={}){
   const originalTab=state.settings.selectedStoreId;
   let viewStoreId=storeId;
-  openSheet(todayOnly?"今日の履歴":"購入履歴",`
+  let viewPeriod=HISTORY_PERIODS.includes(period)?period:"今日";
+  openSheet("購入履歴",`
     <label class="field">お店
       <select id="historyStoreSelect">
         ${state.stores.map(s=>
           `<option value="${s.id}" ${s.id===viewStoreId?"selected":""}>${esc(s.name)}</option>`).join("")}
       </select>
     </label>
+    <div class="history-period-row" role="group" aria-label="履歴の期間">
+      ${HISTORY_PERIODS.map(name=>
+        `<button type="button" class="history-period-btn" data-period="${name}">${name}</button>`).join("")}
+    </div>
     <div id="historyList"></div>
     <p class="note">項目をタップすると、買い物リストに戻るよ。閉じると元のタブに戻るよ。</p>`,
     ()=>{ state.settings.selectedStoreId=originalTab; render(); });
   const draw=()=>{
+    document.querySelectorAll(".history-period-btn").forEach(btn=>{
+      btn.classList.toggle("selected",btn.dataset.period===viewPeriod);
+      btn.setAttribute("aria-pressed",String(btn.dataset.period===viewPeriod));
+    });
     const wrap=$("historyList"); if(!wrap) return;
     let rows=state.history.filter(h=>h.storeId===viewStoreId);
-    if(todayOnly) rows=rows.filter(h=>dayKey(h.date)===dayKey(new Date()));
+    if(viewPeriod!=="全部") rows=rows.filter(h=>historyGroup(h.date)===viewPeriod);
     rows=[...rows].reverse();
     if(!rows.length){
-      wrap.innerHTML=`<div class="empty-note">履歴はまだないよ。</div>`; return;
+      wrap.innerHTML=`<div class="empty-note">${viewPeriod==="全部"?"履歴はまだないよ。":viewPeriod+"の履歴はないよ。"}</div>`; return;
     }
     wrap.innerHTML="";
     let lastGroup="";
@@ -766,6 +869,9 @@ function openHistory({todayOnly=false,storeId=state.settings.selectedStoreId}={}
   };
   const select=$("historyStoreSelect");
   if(select) select.addEventListener("change",()=>{viewStoreId=select.value;draw();});
+  document.querySelectorAll(".history-period-btn").forEach(btn=>{
+    btn.addEventListener("click",()=>{viewPeriod=btn.dataset.period;draw();});
+  });
   draw();
 }
 function registerPass(){
@@ -959,6 +1065,15 @@ function openSettings(){
         </div>`;
       }).join("")}
     </div>
+    <div class="field">おすすめリスト
+      <p class="note">お店ごとに、おすすめ追加に出る品目を自分で作れるよ。いらないものは消せるよ。</p>
+      <button type="button" class="sub-btn" id="recManagerBtn">おすすめリストを作る・直す</button>
+    </div>
+    <div class="field">家族共有
+      <p class="note">家族共有は準備中だよ。夫婦・家族で同じリストを見られるようにする予定だよ。</p>
+      <button type="button" class="sub-btn" id="familyShareInterestBtn">${state.settings.familyShareInterestAt?"家族共有が欲しいと記録したよ":"家族共有が欲しい"}</button>
+      <p class="note" id="familyShareNote">${state.settings.familyShareInterestAt?"ありがとう。この端末の中に記録したよ。":"押すと、この端末の中にだけ記録されるよ（まだ送信はされないよ）。"}</p>
+    </div>
     <div class="field">バックアップ
       <p class="note">お店・項目・履歴・設定と写真を、1つのファイルに書き出せるよ。機種変更や、データが消えたときの復元に使えるよ。</p>
       <div class="backup-actions">
@@ -967,7 +1082,19 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.8<br>お店タブは長押しして左右に動かすと順番を変えられるよ（未定も動かせるよ）。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.9<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+  $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
+  $("familyShareInterestBtn").addEventListener("click",()=>{
+    if(!state.settings.familyShareInterestAt){
+      state.settings.familyShareInterestAt=new Date().toISOString();
+      save();
+    }
+    const btn=$("familyShareInterestBtn");
+    if(btn) btn.textContent="家族共有が欲しいと記録したよ";
+    const note=$("familyShareNote");
+    if(note) note.textContent="ありがとう。この端末の中に記録したよ。";
+    showToast("ありがとう。記録したよ");
+  });
   $("exportBackupBtn").addEventListener("click",exportBackup);
   $("importBackupBtn").addEventListener("click",()=>$("importBackupInput").click());
   $("importBackupInput").addEventListener("change",(e)=>{
@@ -995,6 +1122,63 @@ function openSettings(){
     });
   });
 }
+/* ---------- recommendation list manager (v0.9) ---------- */
+function openRecommendationManager(storeId=state.settings.selectedStoreId){
+  let viewStoreId=state.stores.some(s=>s.id===storeId)?storeId:state.stores[0].id;
+  openSheet("おすすめリスト",`
+    <label class="field">お店
+      <select id="recManagerStore">
+        ${state.stores.map(s=>`<option value="${s.id}" ${s.id===viewStoreId?"selected":""}>${esc(s.name)}</option>`).join("")}
+      </select>
+    </label>
+    <form id="recManagerForm" class="rec-manager-form">
+      <input id="recManagerInput" type="text" placeholder="おすすめに入れる品名" autocomplete="off" aria-label="おすすめに入れる品名">
+      <button type="submit" class="add-btn">＋追加</button>
+    </form>
+    <div id="recManagerList" class="rec-manager-list"></div>
+    <button type="button" class="sub-btn danger" id="recManagerClearBtn">このお店のおすすめを全部消す</button>
+    <p class="note">ここで作ったリストが、追加欄の「おすすめ追加」に出るよ。項目の★でも追加・削除できるよ。</p>`);
+  const draw=()=>{
+    const wrap=$("recManagerList"); if(!wrap) return;
+    const favs=state.favorites.filter(f=>f.storeId===viewStoreId);
+    wrap.innerHTML=favs.length ? "" : `<div class="empty-note">このお店のおすすめはまだないよ。上の欄から追加してね。</div>`;
+    for(const fav of favs){
+      const row=document.createElement("div");
+      row.className="rec-manager-row";
+      row.innerHTML=`<span class="mark">★</span><span class="grow">${esc(fav.name)}</span>
+        <button type="button" class="sub-btn danger" aria-label="${esc(fav.name)}をおすすめから消す">消す</button>`;
+      row.querySelector("button").addEventListener("click",()=>{
+        setFavorite(fav.name,viewStoreId,false);
+        render(); draw();
+        showToast(fav.name+"をおすすめから消したよ");
+      });
+      wrap.appendChild(row);
+    }
+    const clearBtn=$("recManagerClearBtn");
+    if(clearBtn) clearBtn.disabled=!favs.length;
+  };
+  $("recManagerStore").addEventListener("change",(e)=>{viewStoreId=e.target.value;draw();});
+  $("recManagerForm").addEventListener("submit",(e)=>{
+    e.preventDefault();
+    const input=$("recManagerInput");
+    const name=input.value.trim();
+    if(!name) return;
+    if(isFavorite(name,viewStoreId)){ showToast("もう入っているよ"); return; }
+    setFavorite(name,viewStoreId,true);
+    input.value="";
+    render(); draw(); input.focus();
+    showToast(name+"をおすすめに入れたよ");
+  });
+  $("recManagerClearBtn").addEventListener("click",()=>{
+    const favs=state.favorites.filter(f=>f.storeId===viewStoreId);
+    if(!favs.length) return;
+    if(!confirm(storeById(viewStoreId).name+"のおすすめを全部消す？")) return;
+    for(const fav of [...favs]) setFavorite(fav.name,viewStoreId,false);
+    render(); draw();
+    showToast("おすすめを全部消したよ");
+  });
+  draw();
+}
 /* ---------- backup export / import (photos included) ---------- */
 async function allPhotos(){
   await loadPhotos();
@@ -1003,7 +1187,7 @@ async function allPhotos(){
 async function exportBackup(){
   try{
     const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:6,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:9,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     const file=new File([blob],name,{type:"application/json"});
@@ -1032,6 +1216,8 @@ async function importBackup(file){
       if(store.type==="supermarket" && (store.icon==="cart"||store.icon==="store")) store.icon="food";
     }
     if(!SKINS[next.settings.skin]) next.settings.skin="green";
+    if(typeof next.settings.recCollapsed!=="boolean") next.settings.recCollapsed=false;
+    if(!("familyShareInterestAt" in next.settings)) next.settings.familyShareInterestAt=null;
     if(!next.stores.some(x=>x.id===next.settings.selectedStoreId))
       next.settings.selectedStoreId=next.stores[1]?.id||next.stores[0].id;
     state=next;
@@ -1111,11 +1297,14 @@ function openAddDrawer(){
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden","false");
   fab.classList.add("open");
-  fab.textContent="−";
+  fab.textContent="⌄";
   fab.setAttribute("aria-expanded","true");
   fab.setAttribute("aria-label","追加欄を閉じる");
-  /* No autofocus on open: the keyboard must not pop up until the user
-     taps the manual input themselves (v0.6 feedback). */
+  /* Wife feedback (v0.9): pressing + should put the cursor in the manual
+     input right away so typing can start immediately. Focus inside the
+     tap handler so iOS raises the keyboard. */
+  const input=$("manualInput");
+  try{ input.focus({preventScroll:true}); }catch(e){ input.focus(); }
 }
 function closeAddDrawer(){
   addDrawerOpen=false;
@@ -1127,7 +1316,7 @@ function closeAddDrawer(){
   fab.setAttribute("aria-expanded","false");
   fab.setAttribute("aria-label","新しい項目を追加");
   if(document.activeElement===$("manualInput")) $("manualInput").blur();
-  /* Closing with - after adding to another tab shows that tab. */
+  /* Closing after adding to another tab shows that tab. */
   const destId=lastAddedDestId;
   lastAddedDestId=null;
   if(destId && destId!==state.settings.selectedStoreId) selectStore(destId);
@@ -1147,8 +1336,11 @@ $("sortDestinationSelect").addEventListener("change",(e)=>{
 });
 $("sortMoveBtn").addEventListener("click",moveCheckedUndecidedItems);
 $("addItemFab").addEventListener("click",toggleAddDrawer);
-$("historyAllBtn").addEventListener("click",()=>openHistory({todayOnly:false}));
-$("todayHistoryBtn").addEventListener("click",()=>openHistory({todayOnly:true}));
+$("todayHistoryBtn").addEventListener("click",()=>openHistory({period:"今日"}));
+$("recCollapseBtn").addEventListener("click",()=>{
+  state.settings.recCollapsed=!state.settings.recCollapsed;
+  save(); renderRecommendations();
+});
 $("registerBtn").addEventListener("click",registerPass);
 $("sheetClose").addEventListener("click",closeSheet);
 $("sheetBackdrop").addEventListener("click",(e)=>{if(e.target.id==="sheetBackdrop")closeSheet();});
@@ -1210,6 +1402,42 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
   closePhotoViewer(); render(); showToast("写真を消したよ");
 });
 
+/* Swipe the add frame down by its handle (or destination header) to hide
+   it, like pulling a sheet away. The chevron button does the same. */
+(function wireDrawerSwipe(){
+  const drawer=$("addDrawer");
+  if(!drawer) return;
+  let pointerId=null,startY=0,startT=0,dy=0;
+  const targets=[$("addDrawerHandle"),drawer.querySelector(".add-drawer-destination")].filter(Boolean);
+  for(const el of targets){
+    el.addEventListener("pointerdown",(e)=>{
+      if(!addDrawerOpen) return;
+      if(e.target.closest("button,input,select,textarea,a")) return;
+      pointerId=e.pointerId; startY=e.clientY; startT=Date.now(); dy=0;
+      drawer.classList.add("drawer-dragging");
+      try{ el.setPointerCapture(pointerId); }catch(err){}
+    });
+    el.addEventListener("pointermove",(e)=>{
+      if(e.pointerId!==pointerId) return;
+      dy=Math.max(0,e.clientY-startY);
+      if(dy>4) e.preventDefault();
+      drawer.style.transform=`translateY(${dy}px)`;
+      drawer.style.opacity=String(Math.max(.35,1-dy/320));
+    });
+    const finish=(e)=>{
+      if(e.pointerId!==pointerId) return;
+      pointerId=null;
+      drawer.classList.remove("drawer-dragging");
+      drawer.style.transform=""; drawer.style.opacity="";
+      const fast=dy>36 && Date.now()-startT<350;
+      if(dy>80 || fast) closeAddDrawer();
+      dy=0;
+    };
+    el.addEventListener("pointerup",finish);
+    el.addEventListener("pointercancel",finish);
+  }
+})();
+
 /* Horizontal swipe on the item list switches to the adjacent store tab.
    Vertical scrolling is left to the browser (touch-action:pan-y); swipes
    starting on buttons/inputs/chips are ignored so taps keep working, and
@@ -1236,7 +1464,7 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
     const idx=state.stores.findIndex(s=>s.id===state.settings.selectedStoreId);
     const next=dx<0 ? idx+1 : idx-1; /* swipe left -> next tab, right -> previous */
     if(next<0 || next>=state.stores.length) return;
-    selectStore(state.stores[next].id);
+    selectStore(state.stores[next].id,{animateDir:dx<0?1:-1});
   },{passive:true});
   list.addEventListener("touchcancel",()=>{tracking=false;},{passive:true});
 })();

@@ -22,13 +22,6 @@
   <header class="topbar">
     <h1 class="remaining">今日買うもの残り<span id="remainingCount" class="remaining-count">0</span>点</h1>
     <div class="top-actions">
-      <button id="historyAllBtn" class="icon-btn top-icon-btn history-top-btn" type="button" aria-label="購入履歴" title="購入履歴">
-        <svg class="top-icon-svg" viewBox="0 0 48 48" aria-hidden="true">
-          <path d="M11 15a17 17 0 1 1-2 13" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
-          <path d="M7 8v10h10" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M24 15v10l7 5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
       <button id="settingsBtn" class="icon-btn top-icon-btn edit-top-btn" type="button" aria-label="設定・編集" title="設定・編集">
         <svg class="top-icon-svg" viewBox="0 0 48 48" aria-hidden="true">
           <g fill="none" stroke="currentColor" stroke-linecap="round">
@@ -75,6 +68,7 @@
          It slides up from the bottom when the round + button is pressed;
          the button then becomes a light-blue - and slides it back down. -->
     <section id="addDrawer" class="add-area add-drawer" aria-label="項目を追加" aria-hidden="true">
+      <div id="addDrawerHandle" class="add-drawer-handle" role="button" tabindex="-1" aria-label="下にスワイプして追加欄を閉じる"><span class="add-drawer-handle-bar"></span></div>
       <div class="add-drawer-destination">
         <label id="recStoreWrap" class="rec-store-wrap"><span id="recStoreLabel">追加先のお店</span>
           <select id="recStoreSelect" class="rec-store-select" aria-label="追加先のお店を選ぶ"></select>
@@ -98,9 +92,13 @@
       </div>
 
       <div class="add-drawer-section add-drawer-recommendations">
-        <h2 class="add-drawer-heading">おすすめ追加（タップで追加）</h2>
-        <p id="recNote" class="rec-note"></p>
-        <div id="recList" class="rec-list"></div>
+        <button id="recCollapseBtn" class="add-drawer-heading rec-collapse-btn" type="button" aria-expanded="true" aria-controls="recCollapseBody">
+          <span>おすすめ追加（タップで追加）</span><span id="recCollapseChevron" class="rec-collapse-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div id="recCollapseBody" class="rec-collapse-body">
+          <p id="recNote" class="rec-note"></p>
+          <div id="recList" class="rec-list"></div>
+        </div>
       </div>
     </section>
 
