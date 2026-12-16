@@ -868,3 +868,147 @@ body{background:linear-gradient(180deg,var(--page) 0%,var(--skin-panel) 130%)}
 }
 /* 2. Swipe-down drag follows the finger from anywhere in the frame. */
 .add-drawer.swipe-dragging,.sheet.swipe-dragging{transition:none}
+
+/* ===== v0.12 fixes ===== */
+/* 10. Small app name at the top. */
+.title-wrap{display:flex;flex-direction:column;gap:0;min-width:0}
+.app-name{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.14em;line-height:1.2}
+.topbar{align-items:flex-start}
+.top-actions{padding-top:2px}
+/* 7. Tab colour never changes on selection; panel matches the tab.
+   Skin reverts to the subtle pre-v0.11 behaviour: page tint + button
+   colours only, never overriding store colours. */
+body{background:var(--page)}
+.panel{background:var(--panel)}
+.store-tab{opacity:1}
+.today-history-btn{border:1px solid var(--line);color:var(--ink);font-weight:750}
+.size-switch button.active{background:#fff;color:var(--panel-ink)}
+.mini-toggle.on{background:var(--panel-ink);border-color:var(--panel-ink);color:#fff}
+.rec-chip{border:1px solid rgba(51,65,58,.14)}
+.rec-chip .mark{color:var(--star)}
+.rec-chip .mark.history{color:#7c9a86}
+.manual-input{border:2px solid #f0bd8d}
+.manual-input:focus{border-color:var(--orange)}
+.entry-qty button{background:#f7faf5}
+.add-drawer-heading,.rec-collapse-chevron{color:var(--panel-ink)}
+.skin-btn.selected{outline:2px solid var(--panel-ink);outline-offset:0}
+/* 13. Urgent deadline badge beside the store tab name. */
+.tab-name-row{display:flex;align-items:center;gap:3px;max-width:100%}
+.tab-urgent-badge{
+  flex:0 0 auto;background:#d64541;color:#fff;border-radius:999px;
+  min-width:15px;height:15px;padding:0 3px;font-size:10px;font-weight:900;
+  display:inline-flex;align-items:center;justify-content:center;line-height:1;
+}
+.item-deadline{
+  display:block;font-size:11px;font-weight:600;color:#9aa79f;line-height:1.3;
+}
+.item-deadline.urgent{color:#d64541;font-weight:800}
+.item-row.urgent-deadline{outline:1.5px solid rgba(214,69,65,.45);outline-offset:-1.5px}
+/* 11. Overview group headings. */
+.overview-group-title{
+  display:flex;align-items:center;gap:7px;flex:0 0 auto;
+  background:var(--group-bg);color:var(--group-ink);
+  border-radius:13px;padding:6px 10px;font-size:13.5px;font-weight:850;
+}
+.overview-group-icon{display:inline-flex;line-height:0}
+.overview-group-icon .tab-svg{width:21px;height:21px}
+.overview-group-count{margin-left:auto;font-size:11.5px;font-weight:750;opacity:.85}
+/* 6. Large faint silhouette behind the item list. */
+.list-wrap{position:relative}
+.list-silhouette{
+  position:absolute;right:-46px;bottom:26px;width:270px;height:270px;
+  opacity:.14;pointer-events:none;z-index:0;
+  filter:grayscale(.3);
+}
+.list-silhouette svg{width:100%;height:100%;display:block}
+.item-list{position:relative;z-index:1}
+.item-row{background:rgba(255,255,255,.9)}
+/* 5. Peeking character over the selected tab. */
+.skin-char-peek{
+  z-index:3;pointer-events:none;
+  filter:drop-shadow(0 3px 5px rgba(60,90,60,.22));
+  animation:peekBob 2.2s ease-in-out infinite alternate;
+  transform-origin:50% 100%;
+}
+.skin-char-peek svg{width:100%;height:100%;display:block;overflow:visible}
+@keyframes peekBob{
+  from{transform:translateY(0) rotate(-1.5deg)}
+  to{transform:translateY(-3px) rotate(1.5deg)}
+}
+/* 1+14. Add sheet raised above the keyboard (--kb from visualViewport);
+   destination + deadline only below the input; bigger oval add button. */
+:root{--kb:0px}
+.add-drawer{
+  bottom:calc(58px + var(--kb));
+  max-height:calc(100dvh - var(--kb) - 170px);
+}
+.add-item-fab{bottom:calc(64px + var(--kb))}
+@media (max-height:620px){
+  .add-drawer{bottom:calc(52px + var(--kb));max-height:calc(100dvh - var(--kb) - 150px)}
+  .add-item-fab{bottom:calc(58px + var(--kb))}
+}
+.manual-sub-row{
+  order:4;flex:1 1 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.manual-sub-label{font-size:12.5px;font-weight:800;color:var(--panel-ink)}
+.manual-sub-row .store-selector{order:0;min-height:36px;padding:6px 12px;font-size:13px}
+.deadline-label{
+  display:flex;align-items:center;gap:6px;margin-left:auto;
+  font-size:12.5px;font-weight:800;color:var(--panel-ink);
+}
+.deadline-input{
+  border:1px solid var(--line);border-radius:11px;background:#fff;
+  padding:6px 8px;font-size:13px;color:var(--ink);min-height:36px;
+}
+.add-drawer .add-btn{
+  min-height:58px;padding:0 24px;border-radius:999px;
+  font-size:17px;font-weight:900;
+  box-shadow:0 5px 14px rgba(239,125,26,.35);
+}
+/* 8. Basket moving-down action (restored, unmistakable) + chip pop-in. */
+.item-row.moving-down{
+  animation:basketDrop .45s ease-in forwards;
+}
+@keyframes basketDrop{
+  0%{transform:translateY(0) scale(1);opacity:1}
+  55%{transform:translateY(38px) scale(.98);opacity:.75}
+  100%{transform:translateY(72px) scale(.95);opacity:0}
+}
+.basket-chip.chip-pop-in{animation:chipPop .45s ease}
+@keyframes chipPop{
+  0%{transform:translateY(-14px) scale(.8);opacity:0}
+  60%{transform:translateY(2px) scale(1.06);opacity:1}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
+/* 9. Register-pass success: confetti + celebrating character. */
+.confetti-piece{
+  position:fixed;top:-16px;width:9px;height:14px;z-index:86;
+  pointer-events:none;opacity:0;
+  animation:confettiFall 1.6s ease-in forwards;
+}
+@keyframes confettiFall{
+  0%{transform:translate(0,0) rotate(0deg);opacity:1}
+  100%{transform:translate(var(--confetti-x,0px),72dvh) rotate(var(--confetti-rot,360deg));opacity:0}
+}
+.celebrate-char{
+  position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));
+  width:118px;height:118px;margin-left:-59px;z-index:87;pointer-events:none;
+  filter:drop-shadow(0 8px 16px rgba(45,70,50,.3));
+  animation:celebrateBounce 1.7s ease forwards;
+}
+.celebrate-char svg{width:100%;height:100%;display:block}
+@keyframes celebrateBounce{
+  0%{transform:translateY(46px) scale(.7);opacity:0}
+  18%{transform:translateY(-16px) scale(1.05) rotate(-4deg);opacity:1}
+  36%{transform:translateY(0) scale(1) rotate(3deg)}
+  52%{transform:translateY(-20px) scale(1.04) rotate(-3deg)}
+  68%{transform:translateY(0) scale(1) rotate(2deg)}
+  84%{transform:translateY(-8px) scale(1.02);opacity:1}
+  100%{transform:translateY(10px) scale(.96);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .skin-char-peek{animation:none}
+  .item-row.moving-down{animation-duration:.01ms}
+  .basket-chip.chip-pop-in{animation-duration:.01ms}
+  .confetti-piece,.celebrate-char{display:none}
+}

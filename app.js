@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.11 - data stays on this device only. */
+/* おつかいメモ v0.12 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -81,6 +81,16 @@ const STORE_TYPES = {
   convenience:{label:"コンビニ",icon:"store",bg:"#e4def5",ink:"#5d4f92"},
   other:{label:"その他",icon:"bag",bg:"#e8e8e8",ink:"#555f58"},
 };
+/* v0.12: virtual 一覧 (overview) tab - every item in one place,
+   grouped by store, so nothing is forgotten. It is not a real store:
+   it never appears in state.stores, cannot be a destination, and is
+   fixed at the front of the tab bar. */
+const OVERVIEW_ID = "__overview";
+const OVERVIEW_TAB = {id:OVERVIEW_ID,name:"一覧",type:"overview",icon:"basket"};
+const OVERVIEW_TYPE = {label:"一覧",icon:"basket",bg:"#e8e4f5",ink:"#5d4f92"};
+const isOverview = (id) => id===OVERVIEW_ID;
+/* Tab order for display / swipe: overview first, then the real stores. */
+const tabOrderIds = () => [OVERVIEW_ID, ...state.stores.map(s=>s.id)];
 const SKINS = {
   housewife:{label:"おかあさん",page:"#dff2c9",panel:"#c9edae",character:"housewife",accent:"#e85d04",button:"#2f9e44",buttonDark:"#1f7a33"},
   green:{label:"みどり",page:"#d8f3dc",panel:"#a9dfb8",accent:"#e85d04",button:"#2b9348",buttonDark:"#1b6b34"},
@@ -161,41 +171,142 @@ function characterSvg(kind,color,seed=0){
   }
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${body}${basket}</svg>`;
 }
+/* v0.12: small character peeking over the selected tab - upper body
+   out, both hands gripping the tab's top edge. Pose/expression are
+   fixed by store genre; the skin swaps the character itself. */
+const GENRE_POSES = {
+  supermarket:{prop:"carrot",mouth:"smile"},
+  drugstore:{prop:"thumb",mouth:"smile"},
+  homecenter:{prop:"hammer",mouth:"open"},
+  convenience:{prop:"wave",mouth:"open"},
+  children:{prop:"heart",mouth:"smile"},
+  hundred:{prop:"coin",mouth:"wink"},
+  undecided:{prop:"question",mouth:"flat"},
+  overview:{prop:"check",mouth:"smile"},
+  other:{prop:"basket",mouth:"smile"},
+};
+function peekingCharacterSvg(kind,color,genre){
+  const ink="#33413a";
+  const pose=GENRE_POSES[genre]||GENRE_POSES.other;
+  const ribbon=`<g transform="translate(50 12)">
+    <path d="M0 0L-10-5q-3 5 0 10zM0 0l10-5q3 5 0 10z" fill="#ef7d1a"/>
+    <circle cx="0" cy="0" r="3.2" fill="#f6a83b"/></g>`;
+  const cheeks=`<circle cx="32" cy="46" r="4.6" fill="#f6b8c1" opacity=".9"/><circle cx="68" cy="46" r="4.6" fill="#f6b8c1" opacity=".9"/>`;
+  const eyes = pose.mouth==="wink"
+    ? `<path d="M35 40q5-4 10 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="40" r="3.4" fill="${ink}"/>`
+    : `<circle cx="40" cy="40" r="3.4" fill="${ink}"/><circle cx="60" cy="40" r="3.4" fill="${ink}"/>
+       <circle cx="41.1" cy="38.9" r="1.1" fill="#fff"/><circle cx="61.1" cy="38.9" r="1.1" fill="#fff"/>`;
+  const mouth = pose.mouth==="open"
+    ? `<ellipse cx="50" cy="51" rx="4.6" ry="5.4" fill="${ink}"/><ellipse cx="50" cy="53.6" rx="2.6" ry="2.6" fill="#f2a0a8"/>`
+    : pose.mouth==="flat"
+      ? `<path d="M44 51h12" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`
+      : `<path d="M43 50q7 6 14 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
+  let head="",torsoFill="#8fce7a";
+  if(kind==="robot"){
+    torsoFill="#8fb6d9";
+    head=`<rect x="14" y="34" width="9" height="16" rx="4.5" fill="#f2a71b"/><rect x="77" y="34" width="9" height="16" rx="4.5" fill="#f2a71b"/>
+    <rect x="21" y="14" width="58" height="44" rx="15" fill="${color}"/>
+    <rect x="28" y="20" width="44" height="31" rx="11" fill="#f7fbff"/>${eyes}${mouth}${cheeks}${ribbon}`;
+  }else if(kind==="ghost"){
+    torsoFill="#e6ddf5";
+    head=`<path d="M23 66V40c0-15 12-26 27-26s27 11 27 26v26l-9-6-9 6-9-6-9 6-9-6z" fill="${color}" stroke="#d9d2ea" stroke-width="2.5"/>${eyes}${mouth}${cheeks}${ribbon}`;
+  }else if(kind==="chick"){
+    torsoFill="#ffd94d";
+    head=`<ellipse cx="50" cy="42" rx="27" ry="28" fill="${color}"/>${eyes}
+    <path d="M43 46h14l-7 8z" fill="#ef7d1a"/>${cheeks}${ribbon}`;
+  }else if(kind==="monster"){
+    torsoFill=color;
+    head=`<path d="M27 22L18 7l17 7M73 22l9-15-17 7" fill="#f2c14e" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M21 68c-5-26 4-52 29-52s34 26 29 52l-9-6-10 6-10-6-10 6-10-6z" fill="${color}"/>
+    <circle cx="39" cy="38" r="6" fill="#fff"/><circle cx="61" cy="38" r="6" fill="#fff"/>
+    <circle cx="40" cy="39" r="2.8" fill="${ink}"/><circle cx="62" cy="39" r="2.8" fill="${ink}"/>
+    <path d="M36 52h28l-5 8-4.5-5L50 60l-4.5-5L41 60z" fill="#fff"/>${cheeks}${ribbon}`;
+  }else{ /* housewife */
+    head=`<circle cx="50" cy="13" r="11" fill="#6b4a35"/>
+    <path d="M19 48c0-19 14-32 31-32s31 13 31 32c0 4-1 7-3 10H22c-2-3-3-6-3-10z" fill="#6b4a35"/>
+    <ellipse cx="50" cy="44" rx="26" ry="23" fill="#ffe3d3"/>
+    <path d="M24 40c2-14 13-23 26-23s24 9 26 23c-8-8-16-12-26-12s-18 4-26 12z" fill="#6b4a35"/>
+    <path d="M35 34q5-3 9 0M56 34q5-3 9 0" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+    ${eyes}${mouth}${cheeks}${ribbon}`;
+  }
+  /* Genre prop held up at the side. */
+  const props={
+    carrot:`<g transform="translate(84 30) rotate(18)"><path d="M0 22C-3 12 1 3 8-1l4 5C9 10 5 17 0 22z" fill="#f08c1a"/><path d="M8-1C7-7 10-11 15-13c-1 6-3 10-7 12zm1 1c2-5 6-8 11-8-2 5-6 8-11 8z" fill="#4fae4a"/></g>`,
+    thumb:`<g transform="translate(82 34)"><path d="M2 18V6a4 4 0 0 1 8 0v4h7a3 3 0 0 1 3 4l-2 9a4 4 0 0 1-4 3H2z" fill="#ffe3d3" stroke="${ink}" stroke-width="2"/><rect x="-4" y="10" width="7" height="16" rx="2" fill="#62b9dc"/></g>`,
+    hammer:`<g transform="translate(84 26) rotate(24)"><rect x="-2.5" y="2" width="5" height="24" rx="2" fill="#b5762e"/><path d="M-11-8h16a5 5 0 0 1 5 5v4H-6v-4a5 5 0 0 1-5-5z" fill="#9fb3bd" stroke="${ink}" stroke-width="1.6"/></g>`,
+    wave:`<g transform="translate(84 30)"><path d="M0 22V8M-7 12L0 4l7 8" stroke="#ffe3d3" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M-11 0a13 13 0 0 1 22 0" fill="none" stroke="#f2a71b" stroke-width="3" stroke-linecap="round"/></g>`,
+    heart:`<path d="M84 46c-10-8-13-13-9-18 3-4 8-3 9 1 1-4 6-5 9-1 4 5 1 10-9 18z" fill="#f2789f"/>`,
+    coin:`<g transform="translate(84 36)"><circle r="11" fill="#ffd94d" stroke="#c9971c" stroke-width="2.5"/><text y="4.5" text-anchor="middle" font-size="10" font-weight="800" fill="#85651d">100</text></g>`,
+    question:`<g transform="translate(84 34)"><circle r="11" fill="#fff" stroke="#9aa79f" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#68736b">?</text></g>`,
+    check:`<g transform="translate(84 36)"><circle r="11" fill="#3d8b47"/><path d="M-5 0l4 4 7-8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+    basket:`<g transform="translate(72 28) scale(.42)"><path d="M28 74q22-14 44 0" fill="none" stroke="#b5762e" stroke-width="5"/><path d="M20 72h60l-6 24H26z" fill="#e8b06b"/><path d="M20 72h60l-1.6 7H21.6z" fill="#d99a4e"/></g>`,
+  };
+  /* Upper-body torso behind the tab edge + hands gripping the edge.
+     The SVG bottom (y=78) is the tab's top edge line. */
+  return `<svg viewBox="0 0 100 78" aria-hidden="true">
+    <path d="M27 78c1-13 11-20 23-20s22 7 23 20z" fill="${torsoFill}"/>
+    ${head}
+    ${props[pose.prop]||props.basket}
+    <path d="M24 66q-6 4-6 10" fill="none" stroke="#ffe3d3" stroke-width="7" stroke-linecap="round"/>
+    <path d="M76 66q6 4 6 10" fill="none" stroke="#ffe3d3" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="18" cy="76" rx="7" ry="5" fill="#ffe3d3" stroke="rgba(51,65,58,.25)"/>
+    <ellipse cx="82" cy="76" rx="7" ry="5" fill="#ffe3d3" stroke="rgba(51,65,58,.25)"/>
+  </svg>`;
+}
+function currentGenre(){
+  if(isOverview(state.settings.selectedStoreId)) return "overview";
+  return selectedStore().type || "other";
+}
+function positionPeekChar(){
+  const el=document.querySelector(".skin-char-peek");
+  const nav=$("storeTabs");
+  if(!el || !nav) return;
+  const btn=[...nav.children].find(b=>b.dataset.storeId===state.settings.selectedStoreId);
+  if(!btn){ el.style.display="none"; return; }
+  const r=btn.getBoundingClientRect();
+  const size=58;
+  el.style.display="";
+  el.style.left=Math.max(2,Math.min(window.innerWidth-size-2, r.left+r.width/2-size/2))+"px";
+  /* Hands (SVG bottom) sit on the tab's top edge. */
+  el.style.top=(r.top-size*0.78+4)+"px";
+}
 function renderSkinDecor(){
   const wrap=$("skinDecor"); if(!wrap) return;
   const skin=SKINS[state.settings.skin]||SKINS.housewife;
   wrap.innerHTML="";
+  const sil=$("listSilhouette");
+  if(sil) sil.innerHTML="";
   if(!skin.character) return;
   const colors=skin.character==="monster" ? ["#8fce7a","#a8d89a","#7fc8bc","#b5dd9a"]
     : skin.character==="robot" ? ["#8fb6d9","#a8c8e0","#7aa8cf","#c3d6ea"]
     : skin.character==="chick" ? ["#ffd94d","#ffe27a","#ffc93c","#fff0a8"]
     : skin.character==="housewife" ? ["#8fce7a","#a8d89a","#f2c14e","#f6b8c1"]
     : ["#ffffff","#e6ddf5","#d9ecf7","#fde8ee"];
-  const add=(cls,x,y,size,rot,opacity,delay)=>{
-    const el=document.createElement("span");
-    el.className=cls;
-    if(x!==null) el.style.left=x;
-    if(y!==null) el.style.top=y;
-    el.style.width=size+"px"; el.style.height=size+"px";
-    el.style.setProperty("--char-rot",rot+"deg");
-    el.style.opacity=opacity;
-    el.style.animationDelay=delay+"s";
-    el.innerHTML=characterSvg(skin.character,colors[0],0);
-    wrap.appendChild(el);
-    return el;
-  };
-  /* Faint shadow-like character in the blank area behind the tabs. */
-  add("skin-char skin-char-tabshadow",null,"58px",154,-6,.24,0).style.right="2px";
-  /* Clearly visible character at the top, beside the heading. */
-  add("skin-char skin-char-top",null,"-2px",64,3,.98,0).style.right="50px";
+  /* v0.12: large faint silhouette behind the item list. */
+  if(sil) sil.innerHTML=characterSvg(skin.character,colors[0],0);
+  /* v0.12: small character peeking over the selected tab, hands on
+     the tab edge, pose/expression fixed by store genre. */
+  const peek=document.createElement("span");
+  peek.className="skin-char skin-char-peek";
+  peek.dataset.genre=currentGenre();
+  peek.style.width="58px"; peek.style.height="46px";
+  peek.innerHTML=peekingCharacterSvg(skin.character,colors[0],currentGenre());
+  wrap.appendChild(peek);
+  positionPeekChar();
   /* Small companions peeking from the edges, varied angles. */
   const spots=[
-    [-4,16,46,-12],[94,15,50,11],[-4,36,42,9],[95,38,44,-11],
-    [-4,57,48,11],[94,59,46,-9],[-4,78,44,-11],[95,80,50,10],
+    [-4,30,42,9],[95,34,44,-11],[-4,62,46,11],[94,66,44,-9],
   ];
   spots.forEach(([x,y,size,rot],i)=>{
-    const el=add("skin-char",x+"%",y+"%",size,rot,.5,(i%4)*.9);
+    const el=document.createElement("span");
+    el.className="skin-char";
+    el.style.left=x+"%"; el.style.top=y+"%";
+    el.style.width=size+"px"; el.style.height=size+"px";
+    el.style.setProperty("--char-rot",rot+"deg");
+    el.style.opacity=.38;
+    el.style.animationDelay=(i%4)*.9+"s";
     el.innerHTML=characterSvg(skin.character,colors[i%colors.length],i);
+    wrap.appendChild(el);
   });
 }
 const SEED_FAVORITES = {
@@ -246,15 +357,19 @@ function loadState(){
     if(typeof parsed.settings.recCollapsed!=="boolean") parsed.settings.recCollapsed=false;
     if(!("familyShareInterestAt" in parsed.settings)) parsed.settings.familyShareInterestAt=null;
     if(parsed.settings.lastAddMethod!=="recommendation") parsed.settings.lastAddMethod="manual";
-    if(!parsed.stores.some(s=>s.id===parsed.settings.selectedStoreId)){
+    if(!parsed.stores.some(s=>s.id===parsed.settings.selectedStoreId) && !isOverview(parsed.settings.selectedStoreId)){
       parsed.settings.selectedStoreId = parsed.stores[1]?.id || parsed.stores[0].id;
+    }
+    /* v0.12: optional deadline per item (YYYY-MM-DD or null). */
+    for(const item of parsed.items){
+      if(typeof item.deadline!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.deadline)) item.deadline=null;
     }
     return parsed;
   }catch(e){ return seedState(); }
 }
 let state = loadState();
-let manualStoreId = state.settings.selectedStoreId;
-let recDestId = state.settings.selectedStoreId;
+let manualStoreId = isOverview(state.settings.selectedStoreId) ? "undecided" : state.settings.selectedStoreId;
+let recDestId = manualStoreId;
 let manualQty = 1;
 let registering = false;
 let editItemId = null;
@@ -264,6 +379,7 @@ let photoTargetItemId = null;
 let photoViewerItemId = null;
 let addDrawerOpen = false;
 let lastAddedDestId = null;
+let justBasketedId = null;
 /* v0.8: transient sorting selection for the 未定 tab only. */
 const sortSelectedIds = new Set();
 let sortDestinationId = null;
@@ -273,14 +389,40 @@ function save(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e){ showToast("保存できませんでした。写真や項目を減らしてみてください",3000); }
 }
-const storeById = (id) => state.stores.find(s=>s.id===id) || state.stores[0];
+const storeById = (id) => isOverview(id) ? OVERVIEW_TAB : (state.stores.find(s=>s.id===id) || state.stores[0]);
 const selectedStore = () => storeById(state.settings.selectedStoreId);
-const typeOf = (store) => STORE_TYPES[store?.type] || STORE_TYPES.other;
+const typeOf = (store) => store?.type==="overview" ? OVERVIEW_TYPE : (STORE_TYPES[store?.type] || STORE_TYPES.other);
 const storeIcon = (store) => (store && ICONS[store.icon]) ? store.icon : typeOf(store).icon;
 const itemsOf = (storeId) => state.items.filter(i=>i.storeId===storeId);
 const remainingOf = (storeId) => itemsOf(storeId).filter(i=>!i.inBasket).sort((a,b)=>a.order-b.order);
 const basketOf = (storeId) => itemsOf(storeId).filter(i=>i.inBasket).sort((a,b)=>a.basketOrder-b.basketOrder);
 const isFavorite = (name,storeId) => state.favorites.some(f=>f.name===name && f.storeId===storeId);
+/* v0.12 deadlines: faint ○月○日までに購入 beside the name; a badge on
+   the store tab when a remaining item is due within 2 days or overdue.
+   No notifications. */
+const DEADLINE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const validDeadline = (v) => (typeof v==="string" && DEADLINE_RE.test(v)) ? v : null;
+function deadlineDaysLeft(deadline){
+  if(!validDeadline(deadline)) return null;
+  const [y,m,d]=deadline.split("-").map(Number);
+  const due=new Date(y,m-1,d);
+  const now=new Date();
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.round((due-today)/86400000);
+}
+const isUrgentDeadline = (item) => {
+  if(!item || item.inBasket) return false;
+  const left=deadlineDaysLeft(item.deadline);
+  return left!==null && left<=2;
+};
+function deadlineLabel(deadline){
+  if(!validDeadline(deadline)) return "";
+  const [,m,d]=deadline.split("-").map(Number);
+  return m+"月"+d+"日までに購入";
+}
+function urgentCountFor(storeId){
+  return state.items.filter(i=>(isOverview(storeId)||i.storeId===storeId) && isUrgentDeadline(i)).length;
+}
 function setFavorite(name,storeId,on){
   state.favorites = state.favorites.filter(f=>!(f.name===name && f.storeId===storeId));
   if(on) state.favorites.push({id:uid(),name,storeId});
@@ -367,15 +509,19 @@ function render(){
   rootStyle.setProperty("--skin-accent",skin.accent||"#ef7d1a");
   rootStyle.setProperty("--skin-button",skin.button||"#57a85e");
   rootStyle.setProperty("--skin-button-dark",skin.buttonDark||"#3d8b47");
-  $("panel").style.setProperty("--panel",skin.panel||type.bg);
+  /* v0.12: panel colour is linked to the selected store tab's own
+     colour (folder look). The skin no longer overrides store colours;
+     it only tints the page background and buttons subtly. */
+  $("panel").style.setProperty("--panel",type.bg);
   $("panel").style.setProperty("--panel-ink",type.ink);
   const totalRemaining=state.items.filter(i=>!i.inBasket).length;
   $("remainingCount").textContent=totalRemaining;
-  $("currentStoreLabel").textContent=store.id==="undecided" ? "未定のもの" : store.name+"で買うもの";
+  $("currentStoreLabel").textContent=isOverview(store.id) ? "全てのお店のもの"
+    : store.id==="undecided" ? "未定のもの" : store.name+"で買うもの";
   document.querySelectorAll(".size-switch button").forEach(b=>{
     b.classList.toggle("active",b.dataset.size===state.settings.size);
   });
-  renderSkinDecor(); renderTabs(); renderSortBar(); renderList(); renderRecommendations(); renderManualSelector(); renderRegister();
+  renderTabs(); renderSkinDecor(); renderSortBar(); renderList(); renderRecommendations(); renderManualSelector(); renderRegister();
   $("favToggle").textContent="★お気に入り "+(state.settings.showFav?"ON":"OFF");
   $("favToggle").classList.toggle("on",!!state.settings.showFav);
   $("pastToggle").textContent="◷過去購入 "+(state.settings.showPast?"ON":"OFF");
@@ -383,10 +529,11 @@ function render(){
   save();
 }
 function selectStore(storeId,{scrollTab=true,animateDir=0}={}){
-  if(!state.stores.some(s=>s.id===storeId)) return;
+  if(!isOverview(storeId) && !state.stores.some(s=>s.id===storeId)) return;
   if(storeId!=="undecided") sortSelectedIds.clear();
   state.settings.selectedStoreId=storeId;
-  manualStoreId=storeId; recDestId=storeId;
+  /* Overview is not a destination: adding from there defaults to 未定. */
+  manualStoreId=isOverview(storeId)?"undecided":storeId; recDestId=manualStoreId;
   render();
   if(scrollTab) ensureTabVisible(storeId);
   if(animateDir){
@@ -410,30 +557,38 @@ function ensureTabVisible(storeId){
 }
 function renderTabs(){
   const nav=$("storeTabs"); nav.innerHTML="";
-  for(const store of state.stores){
+  /* v0.12: 一覧 overview tab first, then the real stores. Tab colour
+     never changes on selection - each tab always carries its store
+     colour, and the panel below matches the selected tab. */
+  for(const store of [OVERVIEW_TAB, ...state.stores]){
     const type=typeOf(store);
+    const selected=store.id===state.settings.selectedStoreId;
     const btn=document.createElement("button");
     btn.type="button";
-    btn.className="store-tab"+(store.id===state.settings.selectedStoreId?" selected":"");
+    btn.className="store-tab"+(selected?" selected":"")+(isOverview(store.id)?" overview-tab":"");
     btn.dataset.storeId=store.id;
-    btn.style.setProperty("--tab-bg",store.id===state.settings.selectedStoreId ? (SKINS[state.settings.skin]?.panel||type.bg) : type.bg);
+    btn.style.setProperty("--tab-bg",type.bg);
     btn.style.setProperty("--tab-ink",type.ink);
-    const selected=store.id===state.settings.selectedStoreId;
     const iconId=storeIcon(store);
-    /* Selected tab: truly colour-filled icon with its darker outline.
-       Unselected tabs keep the plain body, muted by CSS grayscale. */
     const iconInk=selected?((ICON_COLORS[iconId]||{}).ink||type.ink):type.ink;
-    btn.innerHTML=`<span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-name">${esc(store.name)}</span><span class="tab-count">${remainingOf(store.id).length}</span>`;
-    btn.setAttribute("aria-label",store.name+"（長押しで並べ替え）");
+    const count=isOverview(store.id)
+      ? state.items.filter(i=>!i.inBasket).length
+      : remainingOf(store.id).length;
+    const urgent=urgentCountFor(store.id);
+    btn.innerHTML=`<span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-name-row"><span class="tab-name">${esc(store.name)}</span>${urgent?`<span class="tab-urgent-badge" aria-label="期限が近いもの${urgent}点">!${urgent>1?urgent:""}</span>`:""}</span><span class="tab-count">${count}</span>`;
+    btn.setAttribute("aria-label",store.name+(isOverview(store.id)?"（全てのお店）":"（長押しで並べ替え）")+(urgent?`、期限が近いもの${urgent}点`:""));
     btn.addEventListener("click",()=>{
       if(Date.now()<suppressTabClickUntil) return;
-      const from=state.stores.findIndex(x=>x.id===state.settings.selectedStoreId);
-      const to=state.stores.findIndex(x=>x.id===store.id);
+      const order=tabOrderIds();
+      const from=order.indexOf(state.settings.selectedStoreId);
+      const to=order.indexOf(store.id);
       selectStore(store.id,{animateDir:Math.sign(to-from)});
     });
-    wireTabDrag(btn);
+    /* Overview stays fixed at the front; real stores reorder by drag. */
+    if(!isOverview(store.id)) wireTabDrag(btn);
     nav.appendChild(btn);
   }
+  positionPeekChar();
 }
 /* ---------- sorting from the 未定 tab (v0.8) ---------- */
 function pruneSortSelection(){
@@ -510,9 +665,13 @@ function itemRow(item){
      photo icon stay compact after it. Name tap edits; photo icon
      appears only when a photo is registered. A sorting checkbox is
      shown only for remaining items on the 未定 tab. */
+  const urgent=isUrgentDeadline(item);
+  if(urgent) row.classList.add("urgent-deadline");
+  const deadlineHtml=item.deadline
+    ? `<span class="item-deadline${urgent?" urgent":""}">${esc(deadlineLabel(item.deadline))}</span>` : "";
   row.innerHTML=`
     ${canSort?`<input type="checkbox" class="sort-check" ${sortChecked?"checked":""} aria-label="${esc(item.name)}を仕分け対象にする">`:""}
-    <span class="item-name" role="button" aria-label="${esc(item.name)}を編集">${esc(item.name)}</span>
+    <span class="item-name" role="button" aria-label="${esc(item.name)}を編集">${esc(item.name)}${deadlineHtml}</span>
     <span class="row-controls">
     <button type="button" class="row-icon-btn trash" aria-label="削除">🗑</button>
     <button type="button" class="star-btn ${fav?"on":""}" aria-label="よく買うもの">
@@ -547,7 +706,9 @@ function itemRow(item){
   row.querySelector(".item-name").addEventListener("click",()=>{ if(Date.now()<suppressItemClickUntil) return; openEditItem(item); });
   const cameraBtn=row.querySelector(".camera");
   if(cameraBtn) cameraBtn.addEventListener("click",()=>openPhotoViewer(item));
-  if(!item.inBasket) wireItemDrag(row,item);
+  /* Long-press reorder is per-store; in the overview (grouped by
+     store) rows keep tap operations but do not drag across groups. */
+  if(!item.inBasket && !isOverview(state.settings.selectedStoreId)) wireItemDrag(row,item);
   return row;
 }
 /* Long-press an item to reorder it (shopping order). The row follows the
@@ -556,7 +717,7 @@ function itemRow(item){
    long-press fires cancels it so vertical scrolling keeps working. */
 let suppressItemClickUntil=0;
 function wireItemDrag(row,item){
-  let pointerId=null,startY=0,longTimer=null,dragging=false;
+  let pointerId=null,startX=0,startY=0,longTimer=null,dragging=false;
   let originIndex=0,targetIndex=0,rowHeight=0,centers=[],siblings=[];
   let scrollAdjust=0;
   const cancelLong=()=>{ if(longTimer){clearTimeout(longTimer);longTimer=null;} };
@@ -573,7 +734,7 @@ function wireItemDrag(row,item){
   row.addEventListener("pointerdown",(e)=>{
     if(e.button!==undefined && e.button!==0) return;
     if(e.target.closest("button,input,select,textarea,a")) return;
-    pointerId=e.pointerId; startY=e.clientY; dragging=false; scrollAdjust=0;
+    pointerId=e.pointerId; startX=e.clientX; startY=e.clientY; dragging=false; scrollAdjust=0;
     cancelLong();
     longTimer=setTimeout(()=>{
       const list=$("itemList");
@@ -592,7 +753,7 @@ function wireItemDrag(row,item){
   row.addEventListener("pointermove",(e)=>{
     if(e.pointerId!==pointerId) return;
     if(!dragging){
-      if(Math.abs(e.clientY-startY)>8) cancelLong();
+      if(Math.abs(e.clientY-startY)>8 || Math.abs(e.clientX-startX)>8) cancelLong();
       return;
     }
     e.preventDefault();
@@ -643,11 +804,56 @@ function wireItemDrag(row,item){
   row.addEventListener("pointerup",finish);
   row.addEventListener("pointercancel",finish);
 }
+function basketChipsEl(basket){
+  const chips=document.createElement("div");
+  chips.className="basket-chips";
+  for(const item of basket){
+    const chip=document.createElement("button");
+    chip.type="button";
+    chip.className="basket-chip"+(item.id===justBasketedId?" chip-pop-in":"");
+    chip.dataset.itemId=item.id;
+    chip.setAttribute("aria-label",item.name+"の詳細を見る");
+    chip.innerHTML=`<span class="basket-chip-cart">${cartSvg("basket-chip-svg")}</span><span class="basket-chip-name">${esc(item.name)}</span>${item.qty>1?`<span class="basket-chip-qty">×${item.qty}</span>`:""}`;
+    chip.addEventListener("click",()=>openBasketDetail(item));
+    chips.appendChild(chip);
+  }
+  return chips;
+}
 function renderList(){
   const list=$("itemList");
   list.className="item-list size-"+(state.settings.size||"medium");
   list.innerHTML="";
   const storeId=state.settings.selectedStoreId;
+  if(isOverview(storeId)){
+    /* v0.12 一覧: every item in one tab, grouped and labelled by
+       store (tab order), so nothing is forgotten. All row operations
+       (cart, star, qty, delete, edit, photo) work as usual. */
+    let any=false;
+    for(const store of state.stores){
+      const remaining=remainingOf(store.id);
+      const basket=basketOf(store.id);
+      if(!remaining.length && !basket.length) continue;
+      any=true;
+      const type=typeOf(store);
+      const head=document.createElement("div");
+      head.className="overview-group-title";
+      head.style.setProperty("--group-bg",type.bg);
+      head.style.setProperty("--group-ink",type.ink);
+      head.innerHTML=`<span class="overview-group-icon" style="color:${(ICON_COLORS[storeIcon(store)]||{}).ink||type.ink}">${iconSvg(storeIcon(store),"tab-svg",true)}</span><span>${esc(store.name)}</span><span class="overview-group-count">残り${remaining.length}点${basket.length?"・かご"+basket.length+"点":""}</span>`;
+      list.appendChild(head);
+      for(const item of remaining) list.appendChild(itemRow(item));
+      if(basket.length){
+        const divider=document.createElement("div");
+        divider.className="basket-divider"; divider.textContent="かごの中（"+basket.length+"点）";
+        list.appendChild(divider);
+        list.appendChild(basketChipsEl(basket));
+      }
+    }
+    if(!any){
+      list.innerHTML=`<div class="empty-note">まだ何も入っていないよ。<br>丸い＋ボタンから入れてね。</div>`;
+    }
+    return;
+  }
   const remaining=remainingOf(storeId);
   const basket=basketOf(storeId);
   if(!remaining.length && !basket.length){
@@ -658,21 +864,7 @@ function renderList(){
     const divider=document.createElement("div");
     divider.className="basket-divider"; divider.textContent="かごの中（"+basket.length+"点）";
     list.appendChild(divider);
-    /* Basket items: small compact chips lined up and wrapped.
-       Tap a chip to see its detail and return it to the list. */
-    const chips=document.createElement("div");
-    chips.className="basket-chips";
-    for(const item of basket){
-      const chip=document.createElement("button");
-      chip.type="button";
-      chip.className="basket-chip";
-      chip.dataset.itemId=item.id;
-      chip.setAttribute("aria-label",item.name+"の詳細を見る");
-      chip.innerHTML=`<span class="basket-chip-cart">${cartSvg("basket-chip-svg")}</span><span class="basket-chip-name">${esc(item.name)}</span>${item.qty>1?`<span class="basket-chip-qty">×${item.qty}</span>`:""}`;
-      chip.addEventListener("click",()=>openBasketDetail(item));
-      chips.appendChild(chip);
-    }
-    list.appendChild(chips);
+    list.appendChild(basketChipsEl(basket));
   }
 }
 async function openBasketDetail(item){
@@ -746,15 +938,8 @@ function renderRecommendations(){
      and sorted together from the 未定 tab. */
   const destId=recDestId;
   const recs=recommendations(destId);
-  const recWrap=$("recStoreWrap");
-  if(recWrap){
-    recWrap.hidden=false;
-    recWrap.style.display="";
-    const select=$("recStoreSelect");
-    select.innerHTML=state.stores
-      .map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
-    select.value=destId;
-  }
+  /* v0.12: the destination selector exists only below the manual
+     input; recommendations share that same destination. */
   const note=$("recNote");
   if(note){
     note.textContent=destId==="undecided"
@@ -776,6 +961,9 @@ function renderRecommendations(){
       addItem(rec.name,destId);
       lastAddedDestId=destId;
       showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
+      /* v0.12: switch to the destination tab immediately, while the
+         add sheet stays open. */
+      if(destId!==state.settings.selectedStoreId) selectStore(destId);
     });
     wrap.appendChild(chip);
   }
@@ -789,35 +977,45 @@ function renderManualSelector(){
 }
 function renderRegister(){
   const storeId=state.settings.selectedStoreId;
-  const basket=basketOf(storeId);
+  const basket=isOverview(storeId) ? state.items.filter(i=>i.inBasket) : basketOf(storeId);
   const btn=$("registerBtn");
   btn.textContent=`かご${basket.length}点・レジ通過！`;
   btn.disabled=!basket.length;
-  const today=todayHistory(storeId);
+  const today=isOverview(storeId)
+    ? state.history.filter(h=>dayKey(h.date)===dayKey(new Date()))
+    : todayHistory(storeId);
   const badge=$("todayBadge");
   badge.hidden=!today.length;
   badge.textContent=today.length;
 }
-function addItem(name,storeId,qty=1){
+function addItem(name,storeId,qty=1,deadline=null){
   const clean=String(name||"").trim();
   if(!clean) return null;
+  const due=validDeadline(deadline);
   const existing=state.items.find(i=>i.name===clean && i.storeId===storeId && !i.inBasket);
-  if(existing){ existing.qty+=qty; render(); return existing; }
+  if(existing){ existing.qty+=qty; if(due) existing.deadline=due; render(); return existing; }
   const item={
     id:uid(),name:clean,storeId,qty:Math.max(1,qty),
     favorite:isFavorite(clean,storeId),inBasket:false,
     order:state.orderSeq++,basketOrder:0,photoId:null,createdAt:new Date().toISOString(),
+    deadline:due,
   };
   state.items.push(item); render(); return item;
 }
 function toggleBasket(item,row,btn){
   if(!item.inBasket){
+    if(row.classList.contains("moving-down")) return;
     btn.classList.add("on","sparkle");
+    /* v0.12: restore the moving-down action - the row visibly slides
+       down toward the basket before becoming a basket chip. */
     row.classList.add("moving-down");
+    const reduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setTimeout(()=>{
       item.inBasket=true; item.basketOrder=state.basketSeq++;
+      justBasketedId=item.id;
       render();
-    },300);
+      setTimeout(()=>{ if(justBasketedId===item.id) justBasketedId=null; },600);
+    },reduced?30:450);
   }else{
     item.inBasket=false;
     render();
@@ -858,53 +1056,43 @@ function historyGroup(dateStr){
   return "それ以前";
 }
 const HISTORY_PERIODS=["今日","昨日","先週","それ以前","全部"];
-function openHistory({period="今日",storeId=state.settings.selectedStoreId}={}){
-  const originalTab=state.settings.selectedStoreId;
-  let viewStoreId=storeId;
+function historyDateLabel(dateStr){
+  const d=new Date(dateStr);
+  const group=historyGroup(dateStr);
+  const md=(d.getMonth()+1)+"月"+d.getDate()+"日";
+  return (group==="今日"||group==="昨日") ? group+"（"+md+"）" : md;
+}
+function openHistory({period="今日"}={}){
   let viewPeriod=HISTORY_PERIODS.includes(period)?period:"今日";
-  openSheet("購入履歴",`
-    <label class="field">お店
-      <select id="historyStoreSelect">
-        <option value="all" ${viewStoreId==="all"?"selected":""}>全部</option>
-        ${state.stores.map(s=>
-          `<option value="${s.id}" ${s.id===viewStoreId?"selected":""}>${esc(s.name)}</option>`).join("")}
-      </select>
-    </label>
+  openSheet("履歴",`
     <div class="history-period-row" role="group" aria-label="履歴の期間">
       ${HISTORY_PERIODS.map(name=>
         `<button type="button" class="history-period-btn" data-period="${name}">${name}</button>`).join("")}
     </div>
     <div id="historyList"></div>
-    <p class="note">項目をタップすると、買い物リストに戻るよ。閉じると元のタブに戻るよ。</p>`,
-    ()=>{ state.settings.selectedStoreId=originalTab; render(); },"history");
+    <p class="note">項目をタップすると、買い物リストに戻るよ。</p>`,
+    null,"history");
   const draw=()=>{
     document.querySelectorAll(".history-period-btn").forEach(btn=>{
       btn.classList.toggle("selected",btn.dataset.period===viewPeriod);
       btn.setAttribute("aria-pressed",String(btn.dataset.period===viewPeriod));
     });
     const wrap=$("historyList"); if(!wrap) return;
-    let rows=viewStoreId==="all" ? [...state.history]
-      : state.history.filter(h=>h.storeId===viewStoreId);
+    /* v0.12: grouped by date across all stores, newest first. */
+    let rows=[...state.history];
     if(viewPeriod!=="全部") rows=rows.filter(h=>historyGroup(h.date)===viewPeriod);
-    rows=[...rows].reverse();
-    if(viewStoreId==="all"){
-      /* All stores: group by store (in tab order), newest first inside. */
-      const order=new Map(state.stores.map((st,i)=>[st.id,i]));
-      rows.sort((a,b)=>(order.get(a.storeId)??99)-(order.get(b.storeId)??99));
-    }
+    rows.sort((a,b)=>new Date(b.date)-new Date(a.date));
     if(!rows.length){
       wrap.innerHTML=`<div class="empty-note">${viewPeriod==="全部"?"履歴はまだないよ。":viewPeriod+"の履歴はないよ。"}</div>`; return;
     }
     wrap.innerHTML="";
-    let lastGroup="";
+    let lastDay="";
     for(const h of rows){
-      const group=viewStoreId==="all"
-        ? storeById(h.storeId).name+(viewPeriod==="全部"?"・"+historyGroup(h.date):"")
-        : historyGroup(h.date);
-      if(group!==lastGroup){
+      const day=dayKey(h.date);
+      if(day!==lastDay){
         const title=document.createElement("div");
-        title.className="history-group-title"; title.textContent=group;
-        wrap.appendChild(title); lastGroup=group;
+        title.className="history-group-title"; title.textContent=historyDateLabel(h.date);
+        wrap.appendChild(title); lastDay=day;
       }
       const row=document.createElement("button");
       row.type="button"; row.className="history-row";
@@ -913,7 +1101,7 @@ function openHistory({period="今日",storeId=state.settings.selectedStoreId}={}
         row.classList.add("leaving");
         setTimeout(()=>{
           state.history=state.history.filter(x=>x.id!==h.id);
-          const item=addItem(h.name,h.storeId,h.qty);
+          const item=addItem(h.name,h.storeId,h.qty,validDeadline(h.deadline));
           if(item && h.photoId && !item.photoId) item.photoId=h.photoId;
           if(h.favorite) setFavorite(h.name,h.storeId,true);
           render(); draw();
@@ -923,17 +1111,44 @@ function openHistory({period="今日",storeId=state.settings.selectedStoreId}={}
       wrap.appendChild(row);
     }
   };
-  const select=$("historyStoreSelect");
-  if(select) select.addEventListener("change",()=>{viewStoreId=select.value;draw();});
   document.querySelectorAll(".history-period-btn").forEach(btn=>{
     btn.addEventListener("click",()=>{viewPeriod=btn.dataset.period;draw();});
   });
   draw();
 }
+/* v0.12 success action: confetti + the character celebrating.
+   Lightweight DOM pieces, removed after the burst; skipped entirely
+   when the user prefers reduced motion. */
+function celebrateRegister(){
+  const reduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced) return;
+  const layer=$("flyLayer");
+  const skin=SKINS[state.settings.skin]||SKINS.housewife;
+  const colors=["#ef7d1a","#f2a71b","#57a85e","#62b9dc","#f2789f","#7c3aed"];
+  for(let i=0;i<42;i++){
+    const piece=document.createElement("span");
+    piece.className="confetti-piece";
+    piece.style.left=(8+Math.random()*84)+"vw";
+    piece.style.background=colors[i%colors.length];
+    piece.style.animationDelay=(Math.random()*0.25)+"s";
+    piece.style.setProperty("--confetti-x",(Math.random()*120-60)+"px");
+    piece.style.setProperty("--confetti-rot",(Math.random()*540-270)+"deg");
+    if(i%3===0) piece.style.borderRadius="50%";
+    layer.appendChild(piece);
+  }
+  if(skin.character){
+    const char=document.createElement("div");
+    char.className="celebrate-char";
+    const color={housewife:"#8fce7a",monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[skin.character]||"#9fd08a";
+    char.innerHTML=characterSvg(skin.character,color,0);
+    layer.appendChild(char);
+  }
+  setTimeout(()=>{ layer.innerHTML=""; },1900);
+}
 function registerPass(){
   if(registering) return;
   const storeId=state.settings.selectedStoreId;
-  const basket=basketOf(storeId);
+  const basket=isOverview(storeId) ? state.items.filter(i=>i.inBasket) : basketOf(storeId);
   if(!basket.length) return;
   registering=true;
   const btn=$("todayHistoryBtn");
@@ -956,7 +1171,6 @@ function registerPass(){
     row.classList.add("registering-out");
     return {clone,rect};
   });
-  /* Force layout, then fly each clone from its own row into the history button. */
   void layer.offsetWidth;
   clones.forEach(({clone,rect},i)=>{
     const dx=tx-(rect.left+Math.min(rect.width,300)/2);
@@ -971,6 +1185,7 @@ function registerPass(){
       state.history.push({
         id:uid(),name:item.name,storeId:item.storeId,qty:item.qty,date:now,
         favorite:isFavorite(item.name,item.storeId),photoId:item.photoId||null,
+        deadline:item.deadline||null,
       });
     }
     const ids=new Set(basket.map(i=>i.id));
@@ -979,7 +1194,8 @@ function registerPass(){
     registering=false;
     render();
     btn.classList.remove("pulse"); void btn.offsetWidth; btn.classList.add("pulse");
-    showToast("レジ通過！今日の履歴に入れたよ");
+    celebrateRegister();
+    showToast("レジ通過！履歴に入れたよ");
   },680);
 }
 
@@ -1069,6 +1285,7 @@ function openEditItem(item){
         `<option value="${s.id}" ${s.id===item.storeId?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
     </label>
     <label class="field">個数<input id="editQty" type="number" min="1" max="99" value="${item.qty}"></label>
+    <label class="field">期限（任意）<input id="editDeadline" type="date" value="${esc(item.deadline||"")}"></label>
     <div class="field">写真
       ${hasPhoto?`<img id="editPhotoPreview" class="edit-photo-preview" alt="${esc(item.name)}の写真">`:`<p class="note">写真はまだ登録されていないよ。店員さんに見せたいときに便利だよ。</p>`}
       <div class="edit-photo-actions">
@@ -1101,6 +1318,7 @@ function openEditItem(item){
     item.name=name;
     item.storeId=$("editStore").value;
     item.qty=Math.max(1,parseInt($("editQty").value,10)||1);
+    item.deadline=validDeadline($("editDeadline").value);
     if(wasFav) setFavorite(name,item.storeId,true);
     editItemId=null;
     closeSheet(); render();
@@ -1141,7 +1359,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.11<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.12<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1177,12 +1395,13 @@ function openSettings(){
       state.stores=state.stores.filter(s=>s.id!==store.id);
       if(state.settings.selectedStoreId===store.id) state.settings.selectedStoreId="undecided";
       if(manualStoreId===store.id) manualStoreId="undecided";
+      if(recDestId===store.id) recDestId="undecided";
       closeSheet(); render(); showToast(store.name+"を削除したよ");
     });
   });
 }
 /* ---------- recommendation list manager (v0.9) ---------- */
-function openRecommendationManager(storeId=state.settings.selectedStoreId){
+function openRecommendationManager(storeId=isOverview(state.settings.selectedStoreId)?"undecided":state.settings.selectedStoreId){
   let viewStoreId=state.stores.some(s=>s.id===storeId)?storeId:state.stores[0].id;
   openSheet("おすすめリスト",`
     <label class="field">お店
@@ -1246,7 +1465,7 @@ async function allPhotos(){
 async function exportBackup(){
   try{
     const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:10,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:12,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     const file=new File([blob],name,{type:"application/json"});
@@ -1277,10 +1496,12 @@ async function importBackup(file){
     if(!SKINS[next.settings.skin] || next.settings.skin==="green") next.settings.skin="housewife";
     if(typeof next.settings.recCollapsed!=="boolean") next.settings.recCollapsed=false;
     if(!("familyShareInterestAt" in next.settings)) next.settings.familyShareInterestAt=null;
-    if(!next.stores.some(x=>x.id===next.settings.selectedStoreId))
+    if(!next.stores.some(x=>x.id===next.settings.selectedStoreId) && !isOverview(next.settings.selectedStoreId))
       next.settings.selectedStoreId=next.stores[1]?.id||next.stores[0].id;
+    for(const item of next.items) item.deadline=validDeadline(item.deadline);
     state=next;
-    manualStoreId=state.settings.selectedStoreId; recDestId=manualStoreId;
+    manualStoreId=isOverview(state.settings.selectedStoreId)?"undecided":state.settings.selectedStoreId;
+    recDestId=manualStoreId;
     photoCache.clear();
     const photos=data.photos||{};
     try{
@@ -1348,9 +1569,9 @@ function setAddDestination(storeId){
 }
 function openAddDrawer(){
   /* Opened from a store tab, items go to that store by default;
-     opened from the 未定 tab, the default stays 未定. */
+     opened from the 未定 or 一覧 tab, the default is 未定. */
   lastAddedDestId=null;
-  setAddDestination(state.settings.selectedStoreId);
+  setAddDestination(isOverview(state.settings.selectedStoreId)?"undecided":state.settings.selectedStoreId);
   addDrawerOpen=true;
   const drawer=$("addDrawer"), fab=$("addItemFab");
   drawer.classList.add("open");
@@ -1380,10 +1601,9 @@ function closeAddDrawer(){
   fab.setAttribute("aria-expanded","false");
   fab.setAttribute("aria-label","新しい項目を追加");
   if(document.activeElement===$("manualInput")) $("manualInput").blur();
-  /* Closing after adding to another tab shows that tab. */
-  const destId=lastAddedDestId;
+  /* v0.12: the tab already switched immediately on add; closing the
+     sheet changes nothing. */
   lastAddedDestId=null;
-  if(destId && destId!==state.settings.selectedStoreId) selectStore(destId);
 }
 function toggleAddDrawer(){
   if(addDrawerOpen) closeAddDrawer(); else openAddDrawer();
@@ -1410,7 +1630,6 @@ $("sheetClose").addEventListener("click",closeSheet);
 $("sheetBackdrop").addEventListener("click",(e)=>{if(e.target.id==="sheetBackdrop")closeSheet();});
 $("favToggle").addEventListener("click",()=>{state.settings.showFav=!state.settings.showFav;render();});
 $("pastToggle").addEventListener("click",()=>{state.settings.showPast=!state.settings.showPast;render();});
-$("recStoreSelect").addEventListener("change",(e)=>setAddDestination(e.target.value));
 $("manualStoreBtn").addEventListener("click",()=>{
   openStorePicker("追加先のお店",null,(store)=>{
     closeSheet(); setAddDestination(store.id);
@@ -1433,10 +1652,15 @@ $("manualForm").addEventListener("submit",(e)=>{
   const name=input.value.trim();
   if(!name) return;
   state.settings.lastAddMethod="manual";
-  addItem(name,manualStoreId,manualQty);
-  lastAddedDestId=manualStoreId;
+  const destId=manualStoreId;
+  addItem(name,destId,manualQty,$("manualDeadline").value);
+  lastAddedDestId=destId;
   input.value=""; manualQty=1; $("manualQtyNum").textContent="1";
-  showToast(name+"を"+storeById(manualStoreId).name+"に追加したよ");
+  $("manualDeadline").value="";
+  showToast(name+"を"+storeById(destId).name+"に追加したよ");
+  /* v0.12: switch to the destination tab immediately; the sheet
+     stays open and the input keeps focus for the next entry. */
+  if(destId!==state.settings.selectedStoreId) selectStore(destId);
   input.focus();
 });
 $("undoBtn").addEventListener("click",()=>{
@@ -1471,6 +1695,28 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
   if(item){ await deletePhoto(item.photoId); item.photoId=null; }
   closePhotoViewer(); render(); showToast("写真を消したよ");
 });
+
+/* v0.12: keep the add sheet above the on-screen keyboard. The
+   visual viewport shrinks when the keyboard opens; expose the covered
+   height as --kb so CSS can raise the sheet and the FAB. */
+function syncKeyboardInset(){
+  const vv=window.visualViewport;
+  let kb=0;
+  if(vv) kb=Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  document.documentElement.style.setProperty("--kb", Math.round(kb)+"px");
+  document.body.classList.toggle("keyboard-open", kb>80);
+  if(kb>80 && addDrawerOpen){
+    const drawer=$("addDrawer");
+    if(drawer) drawer.scrollTop=0;
+  }
+  positionPeekChar();
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize",syncKeyboardInset);
+  window.visualViewport.addEventListener("scroll",syncKeyboardInset);
+}
+window.addEventListener("resize",syncKeyboardInset);
+$("storeTabs").addEventListener("scroll",()=>positionPeekChar(),{passive:true});
 
 /* Swipe down to hide: the add frame and the history sheet. v0.11:
    the gesture may start anywhere in the frame - top bar, middle or
@@ -1565,35 +1811,112 @@ wireSwipeDown($("sheet"),{
   scrollEl:$("sheet"),
 });
 
-/* Horizontal swipe on the item list switches to the adjacent store tab.
-   Vertical scrolling is left to the browser (touch-action:pan-y); swipes
-   starting on buttons/inputs/chips are ignored so taps keep working, and
-   the recommendations row (outside the list) keeps its own horizontal scroll. */
+/* Horizontal swipe: v0.12 the whole tab content (tab bar + panel)
+   follows the finger sideways while dragging, then settles to the
+   adjacent tab (or springs back). Vertical scrolling stays native
+   (touch-action:pan-y); swipes starting on buttons/inputs/chips are
+   ignored so taps keep working. */
 (function wireTabSwipe(){
   const list=$("itemList");
   if(!list) return;
-  let startX=0,startY=0,startT=0,tracking=false;
-  list.addEventListener("touchstart",(e)=>{
-    tracking=false;
-    if(e.touches.length!==1) return;
-    if(e.target.closest("button,input,select,textarea,a,.basket-chip,.sort-check")) return;
-    const t=e.touches[0];
-    startX=t.clientX; startY=t.clientY; startT=Date.now(); tracking=true;
-  },{passive:true});
-  list.addEventListener("touchend",(e)=>{
+  const panel=$("panel"), tabsWrap=document.querySelector(".tabs-wrap");
+  let startX=0,startY=0,startT=0,tracking=false,dragging=false,dx=0;
+  const setShift=(x,animate)=>{
+    for(const el of [panel,tabsWrap]){
+      if(!el) continue;
+      el.style.transition=animate?"transform .22s ease,opacity .22s ease":"none";
+      el.style.transform=x?`translateX(${x}px)`:"";
+      el.style.opacity=x&&animate?".35":"";
+    }
+    positionPeekChar();
+  };
+  const clearShift=()=>{
+    for(const el of [panel,tabsWrap]){
+      if(!el) continue;
+      el.style.transition=""; el.style.transform=""; el.style.opacity="";
+    }
+    positionPeekChar();
+  };
+  const adjacent=(dir)=>{
+    const order=tabOrderIds();
+    const idx=order.indexOf(state.settings.selectedStoreId);
+    const next=idx+dir;
+    return (next<0||next>=order.length)?null:order[next];
+  };
+  const begin=(x,y,target)=>{
+    tracking=false; dragging=false; dx=0;
+    if(addDrawerOpen) return;
+    if(target.closest("button,input,select,textarea,a,.basket-chip,.sort-check")) return;
+    startX=x; startY=y; startT=Date.now(); tracking=true;
+  };
+  const move=(x,y,prevent)=>{
+    if(!tracking) return;
+    const moveX=x-startX, moveY=y-startY;
+    if(!dragging){
+      if(Math.abs(moveX)<10) return;
+      if(Math.abs(moveX)<Math.abs(moveY)*1.4){ tracking=false; return; }
+      dragging=true;
+    }
+    prevent();
+    /* Resistance at the first/last tab. */
+    const dir=moveX<0?1:-1;
+    dx=adjacent(dir)?moveX:moveX*0.35;
+    setShift(dx,false);
+  };
+  const finish=()=>{
     if(!tracking) return;
     tracking=false;
-    const t=e.changedTouches[0];
-    if(!t) return;
-    const dx=t.clientX-startX, dy=t.clientY-startY;
-    if(Date.now()-startT>700) return;
-    if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.8) return;
-    const idx=state.stores.findIndex(s=>s.id===state.settings.selectedStoreId);
-    const next=dx<0 ? idx+1 : idx-1; /* swipe left -> next tab, right -> previous */
-    if(next<0 || next>=state.stores.length) return;
-    selectStore(state.stores[next].id,{animateDir:dx<0?1:-1});
+    if(!dragging) return;
+    dragging=false;
+    const dir=dx<0?1:-1;
+    const targetId=adjacent(dir);
+    const fast=Math.abs(dx)>36 && Date.now()-startT<350;
+    if(targetId && (Math.abs(dx)>64 || fast)){
+      /* Slide out, switch, slide in from the other side. */
+      setShift(dir*-90,true);
+      setTimeout(()=>{
+        selectStore(targetId);
+        setShift(dir*90,false);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          setShift(0,true);
+          setTimeout(clearShift,240);
+        }));
+      },200);
+    }else{
+      setShift(0,true);
+      setTimeout(clearShift,240);
+    }
+    dx=0;
+  };
+  list.addEventListener("touchstart",(e)=>{
+    if(e.touches.length!==1){ tracking=false; return; }
+    const t=e.touches[0];
+    begin(t.clientX,t.clientY,e.target);
   },{passive:true});
-  list.addEventListener("touchcancel",()=>{tracking=false;},{passive:true});
+  list.addEventListener("touchmove",(e)=>{
+    if(e.touches.length!==1) return;
+    const t=e.touches[0];
+    move(t.clientX,t.clientY,()=>e.preventDefault());
+  },{passive:false});
+  list.addEventListener("touchend",finish);
+  list.addEventListener("touchcancel",finish);
+  /* Mouse / pen: same follow-finger drag for desktop checking. */
+  let pointerId=null;
+  list.addEventListener("pointerdown",(e)=>{
+    if(e.pointerType==="touch") return;
+    pointerId=e.pointerId;
+    begin(e.clientX,e.clientY,e.target);
+  });
+  list.addEventListener("pointermove",(e)=>{
+    if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
+    move(e.clientX,e.clientY,()=>e.preventDefault());
+  });
+  const pointerFinish=(e)=>{
+    if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
+    pointerId=null; finish();
+  };
+  list.addEventListener("pointerup",pointerFinish);
+  list.addEventListener("pointercancel",pointerFinish);
 })();
 
 /* ---------- tab bar: smooth manual scroll + long-press reorder ----------
@@ -1649,7 +1972,8 @@ function wireTabDrag(btn){
     const follow=dx+scrollDelta;
     btn.style.transform=`translate(${follow}px,-4px) scale(1.06)`;
     const center=centers[originIndex]+follow;
-    targetIndex=centers.filter((c,i)=>i!==originIndex && c<center).length;
+    /* Index 0 is the fixed 一覧 tab; real stores reorder after it. */
+    targetIndex=Math.max(1,centers.filter((c,i)=>i!==originIndex && c<center).length);
     siblings.forEach((el,i)=>{
       if(el===btn) return;
       let shift=0;
@@ -1684,8 +2008,10 @@ function wireTabDrag(btn){
 }
 
 render();
+syncKeyboardInset();
 /* Start on the last touched tab (persisted in settings) and show it. */
 ensureTabVisible(state.settings.selectedStoreId);
+positionPeekChar();
 loadPhotos().then(()=>{ render(); ensureTabVisible(state.settings.selectedStoreId); });
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{

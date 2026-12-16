@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_NAME = "otsukai-memo-v0-12";
+const CACHE_NAME = "otsukai-memo-v0-13";
 const APP_SHELL = [
   "./",
   "./index.html",

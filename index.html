@@ -20,7 +20,10 @@
 <div id="skinDecor" class="skin-decor" aria-hidden="true"></div>
 <div id="app" class="app">
   <header class="topbar">
-    <h1 class="remaining">今日買うもの残り<span id="remainingCount" class="remaining-count">0</span>点</h1>
+    <div class="title-wrap">
+      <span class="app-name">おつかいメモ</span>
+      <h1 class="remaining">今日買うもの残り<span id="remainingCount" class="remaining-count">0</span>点</h1>
+    </div>
     <div class="top-actions">
       <button id="settingsBtn" class="icon-btn top-icon-btn edit-top-btn" type="button" aria-label="設定・編集" title="設定・編集">
         <svg class="top-icon-svg" viewBox="0 0 48 48" aria-hidden="true">
@@ -61,6 +64,7 @@
     </section>
 
     <div class="list-wrap">
+      <div id="listSilhouette" class="list-silhouette" aria-hidden="true"></div>
       <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
     </div>
 
@@ -69,12 +73,6 @@
          the button then becomes a light-blue - and slides it back down. -->
     <section id="addDrawer" class="add-area add-drawer" aria-label="項目を追加" aria-hidden="true">
       <div id="addDrawerHandle" class="add-drawer-handle" role="button" tabindex="-1" aria-label="下にスワイプして追加欄を閉じる"><span class="add-drawer-handle-bar"></span></div>
-      <div class="add-drawer-destination">
-        <label id="recStoreWrap" class="rec-store-wrap"><span id="recStoreLabel">追加先のお店</span>
-          <select id="recStoreSelect" class="rec-store-select" aria-label="追加先のお店を選ぶ"></select>
-        </label>
-      </div>
-
       <div class="add-drawer-section">
         <h2 class="add-drawer-heading">手入力</h2>
         <form id="manualForm" class="manual-form">
@@ -85,7 +83,15 @@
             <button type="button" id="manualQtyPlus" aria-label="個数を増やす">＋</button>
           </span>
           <button class="add-btn" type="submit">＋追加</button>
-          <button id="manualStoreBtn" class="store-selector" type="button"></button>
+          <!-- Destination + optional deadline live only below the input
+               (v0.12: the duplicate selector above was removed). -->
+          <div class="manual-sub-row">
+            <span class="manual-sub-label">追加先</span>
+            <button id="manualStoreBtn" class="store-selector" type="button"></button>
+            <label class="deadline-label">期限
+              <input id="manualDeadline" class="deadline-input" type="date" aria-label="期限（任意）">
+            </label>
+          </div>
         </form>
       </div>
 
@@ -108,7 +114,7 @@
 
     <div class="register-row">
       <button id="registerBtn" class="register-btn" type="button" disabled>かご0点・レジ通過！</button>
-      <button id="todayHistoryBtn" class="today-history-btn" type="button">◷ 今日の履歴<span id="todayBadge" class="badge" hidden></span></button>
+      <button id="todayHistoryBtn" class="today-history-btn" type="button">◷ 履歴<span id="todayBadge" class="badge" hidden></span></button>
     </div>
   </main>
 </div>
