@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.12 - data stays on this device only. */
+/* おつかいメモ v0.13 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -92,7 +92,6 @@ const isOverview = (id) => id===OVERVIEW_ID;
 /* Tab order for display / swipe: overview first, then the real stores. */
 const tabOrderIds = () => [OVERVIEW_ID, ...state.stores.map(s=>s.id)];
 const SKINS = {
-  housewife:{label:"おかあさん",page:"#dff2c9",panel:"#c9edae",character:"housewife",accent:"#e85d04",button:"#2f9e44",buttonDark:"#1f7a33"},
   green:{label:"みどり",page:"#d8f3dc",panel:"#a9dfb8",accent:"#e85d04",button:"#2b9348",buttonDark:"#1b6b34"},
   sakura:{label:"さくら",page:"#ffd6e0",panel:"#ffb3c6",accent:"#d6336c",button:"#e64980",buttonDark:"#b51f57"},
   sky:{label:"そら",page:"#cfe8ff",panel:"#8ec9f7",accent:"#1971c2",button:"#228be6",buttonDark:"#14639f"},
@@ -105,8 +104,8 @@ const SKINS = {
 function characterSvg(kind,color,seed=0){
   /* v0.10: every character shares the same pose - holding a shopping
      basket of vegetables and an egg, with the orange ribbon as the
-     common mark. Default is the original housewife (bun + ribbon);
-     robot / ghost / chick / monster swap the character only. */
+     common mark. Default is the chick (v0.13; the mother skin was
+     removed); robot / ghost / monster swap the character only. */
   const ink="#33413a";
   const ribbon=(x,y,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale})">
     <path d="M0 0L-11-6q-3 6 0 12zM0 0l11-6q3 6 0 12z" fill="#ef7d1a"/>
@@ -140,14 +139,6 @@ function characterSvg(kind,color,seed=0){
     <ellipse cx="50" cy="53" rx="4.6" ry="5.8" fill="${ink}" opacity=".78"/>
     <ellipse cx="50" cy="55.5" rx="2.4" ry="2.8" fill="#f2a0a8"/>${cheeks}
     ${ribbon(50,13,.95)}`;
-  }else if(kind==="chick"){
-    body=`<ellipse cx="20" cy="58" rx="9" ry="15" transform="rotate(24 20 58)" fill="${color}"/>
-    <ellipse cx="80" cy="58" rx="9" ry="15" transform="rotate(-24 80 58)" fill="${color}"/>
-    <ellipse cx="50" cy="50" rx="29" ry="31" fill="${color}"/>
-    <circle cx="40" cy="44" r="4" fill="${ink}"/><circle cx="60" cy="44" r="4" fill="${ink}"/>
-    <circle cx="41.2" cy="42.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="42.8" r="1.2" fill="#fff"/>
-    <path d="M43 51h14l-7 8z" fill="#ef7d1a"/>${cheeks}
-    ${ribbon(50,17,.95)}`;
   }else if(kind==="monster"){
     body=`<path d="M26 24L16 7l19 8M74 24l10-17-19 8" fill="#f2c14e" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M20 84c-6-30 4-62 30-62s36 32 30 62l-10-7-10 7-10-7-10 7-10-7z" fill="${color}"/>
@@ -156,18 +147,14 @@ function characterSvg(kind,color,seed=0){
     <circle cx="40" cy="43" r="3" fill="${ink}"/><circle cx="62" cy="43" r="3" fill="${ink}"/>
     <path d="M35 56h30l-6 9-4.5-5.5L50 65l-4.5-5.5L41 65z" fill="#fff"/>${cheeks}
     ${ribbon(50,19,.9)}`;
-  }else{ /* housewife (default) */
-    body=`<circle cx="50" cy="15" r="12" fill="#6b4a35"/>
-    <path d="M18 52c0-20 14-34 32-34s32 14 32 34c0 4-1 8-3 11H21c-2-3-3-7-3-11z" fill="#6b4a35"/>
-    <ellipse cx="50" cy="48" rx="27" ry="24" fill="#ffe3d3"/>
-    <path d="M23 44c2-15 13-25 27-25s25 10 27 25c-8-9-17-13-27-13s-19 4-27 13z" fill="#6b4a35"/>
-    <circle cx="40" cy="48" r="3.4" fill="${ink}"/><circle cx="60" cy="48" r="3.4" fill="${ink}"/>
-    <circle cx="41.1" cy="46.9" r="1.1" fill="#fff"/><circle cx="61.1" cy="46.9" r="1.1" fill="#fff"/>
-    <path d="M35 41q5-3 9 0M56 41q5-3 9 0" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M43 58q7 6 14 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>${cheeks}
-    <path d="M28 96c2-14 11-22 22-22s20 8 22 22z" fill="#8fce7a"/>
-    <path d="M40 76q10 7 20 0l-3 8q-7 4-14 0z" fill="#fff"/>
-    ${ribbon(50,16,1)}`;
+  }else{ /* chick (default) */
+    body=`<ellipse cx="20" cy="58" rx="9" ry="15" transform="rotate(24 20 58)" fill="${color}"/>
+    <ellipse cx="80" cy="58" rx="9" ry="15" transform="rotate(-24 80 58)" fill="${color}"/>
+    <ellipse cx="50" cy="50" rx="29" ry="31" fill="${color}"/>
+    <circle cx="40" cy="44" r="4" fill="${ink}"/><circle cx="60" cy="44" r="4" fill="${ink}"/>
+    <circle cx="41.2" cy="42.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="42.8" r="1.2" fill="#fff"/>
+    <path d="M43 51h14l-7 8z" fill="#ef7d1a"/>${cheeks}
+    ${ribbon(50,17,.95)}`;
   }
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${body}${basket}</svg>`;
 }
@@ -210,10 +197,6 @@ function peekingCharacterSvg(kind,color,genre){
   }else if(kind==="ghost"){
     torsoFill="#e6ddf5";
     head=`<path d="M23 66V40c0-15 12-26 27-26s27 11 27 26v26l-9-6-9 6-9-6-9 6-9-6z" fill="${color}" stroke="#d9d2ea" stroke-width="2.5"/>${eyes}${mouth}${cheeks}${ribbon}`;
-  }else if(kind==="chick"){
-    torsoFill="#ffd94d";
-    head=`<ellipse cx="50" cy="42" rx="27" ry="28" fill="${color}"/>${eyes}
-    <path d="M43 46h14l-7 8z" fill="#ef7d1a"/>${cheeks}${ribbon}`;
   }else if(kind==="monster"){
     torsoFill=color;
     head=`<path d="M27 22L18 7l17 7M73 22l9-15-17 7" fill="#f2c14e" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
@@ -221,13 +204,10 @@ function peekingCharacterSvg(kind,color,genre){
     <circle cx="39" cy="38" r="6" fill="#fff"/><circle cx="61" cy="38" r="6" fill="#fff"/>
     <circle cx="40" cy="39" r="2.8" fill="${ink}"/><circle cx="62" cy="39" r="2.8" fill="${ink}"/>
     <path d="M36 52h28l-5 8-4.5-5L50 60l-4.5-5L41 60z" fill="#fff"/>${cheeks}${ribbon}`;
-  }else{ /* housewife */
-    head=`<circle cx="50" cy="13" r="11" fill="#6b4a35"/>
-    <path d="M19 48c0-19 14-32 31-32s31 13 31 32c0 4-1 7-3 10H22c-2-3-3-6-3-10z" fill="#6b4a35"/>
-    <ellipse cx="50" cy="44" rx="26" ry="23" fill="#ffe3d3"/>
-    <path d="M24 40c2-14 13-23 26-23s24 9 26 23c-8-8-16-12-26-12s-18 4-26 12z" fill="#6b4a35"/>
-    <path d="M35 34q5-3 9 0M56 34q5-3 9 0" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
-    ${eyes}${mouth}${cheeks}${ribbon}`;
+  }else{ /* chick (default) */
+    torsoFill="#ffd94d";
+    head=`<ellipse cx="50" cy="42" rx="27" ry="28" fill="${color}"/>${eyes}
+    <path d="M43 46h14l-7 8z" fill="#ef7d1a"/>${cheeks}${ribbon}`;
   }
   /* Genre prop held up at the side. */
   const props={
@@ -257,7 +237,11 @@ function currentGenre(){
   if(isOverview(state.settings.selectedStoreId)) return "overview";
   return selectedStore().type || "other";
 }
-function positionPeekChar(){
+/* v0.13: the peeking character is the selected-tab indicator. When
+   the selected tab changes it slides from the old tab to the new
+   one; tab-bar scrolling repositions it instantly. */
+let lastPeekStoreId=null, lastPeekPos=null;
+function positionPeekChar(animate=false){
   const el=document.querySelector(".skin-char-peek");
   const nav=$("storeTabs");
   if(!el || !nav) return;
@@ -265,22 +249,31 @@ function positionPeekChar(){
   if(!btn){ el.style.display="none"; return; }
   const r=btn.getBoundingClientRect();
   const size=58;
-  el.style.display="";
-  el.style.left=Math.max(2,Math.min(window.innerWidth-size-2, r.left+r.width/2-size/2))+"px";
+  const left=Math.max(2,Math.min(window.innerWidth-size-2, r.left+r.width/2-size/2));
   /* Hands (SVG bottom) sit on the tab's top edge. */
-  el.style.top=(r.top-size*0.78+4)+"px";
+  const top=r.top-size*0.78+4;
+  el.style.display="";
+  if(animate && lastPeekPos && (Math.abs(lastPeekPos.left-left)>1 || Math.abs(lastPeekPos.top-top)>1)){
+    el.style.transition="none";
+    el.style.left=lastPeekPos.left+"px"; el.style.top=lastPeekPos.top+"px";
+    void el.offsetWidth;
+    el.style.transition="left .25s ease, top .25s ease";
+  }else{
+    el.style.transition="none";
+  }
+  el.style.left=left+"px"; el.style.top=top+"px";
+  lastPeekPos={left,top};
 }
 function renderSkinDecor(){
   const wrap=$("skinDecor"); if(!wrap) return;
-  const skin=SKINS[state.settings.skin]||SKINS.housewife;
+  const skin=SKINS[state.settings.skin]||SKINS.chick;
   wrap.innerHTML="";
   const sil=$("listSilhouette");
   if(sil) sil.innerHTML="";
-  if(!skin.character) return;
+  if(!skin.character){ lastPeekStoreId=null; lastPeekPos=null; return; }
   const colors=skin.character==="monster" ? ["#8fce7a","#a8d89a","#7fc8bc","#b5dd9a"]
     : skin.character==="robot" ? ["#8fb6d9","#a8c8e0","#7aa8cf","#c3d6ea"]
     : skin.character==="chick" ? ["#ffd94d","#ffe27a","#ffc93c","#fff0a8"]
-    : skin.character==="housewife" ? ["#8fce7a","#a8d89a","#f2c14e","#f6b8c1"]
     : ["#ffffff","#e6ddf5","#d9ecf7","#fde8ee"];
   /* v0.12: large faint silhouette behind the item list. */
   if(sil) sil.innerHTML=characterSvg(skin.character,colors[0],0);
@@ -292,7 +285,9 @@ function renderSkinDecor(){
   peek.style.width="58px"; peek.style.height="46px";
   peek.innerHTML=peekingCharacterSvg(skin.character,colors[0],currentGenre());
   wrap.appendChild(peek);
-  positionPeekChar();
+  const peekMoved=!!lastPeekStoreId && lastPeekStoreId!==state.settings.selectedStoreId;
+  lastPeekStoreId=state.settings.selectedStoreId;
+  positionPeekChar(peekMoved);
   /* Small companions peeking from the edges, varied angles. */
   const spots=[
     [-4,30,42,9],[95,34,44,-11],[-4,62,46,11],[94,66,44,-9],
@@ -332,7 +327,7 @@ function seedState(){
   const favorites = [];
   return {
     version:0,stores,items:[],favorites,history:[],
-    settings:{size:"medium",showFav:true,showPast:true,skin:"housewife",selectedStoreId:stores[1].id,recCollapsed:false,familyShareInterestAt:null,lastAddMethod:"manual"},
+    settings:{size:"medium",showFav:true,showPast:true,skin:"chick",selectedStoreId:stores[1].id,recCollapsed:false,familyShareInterestAt:null,lastAddMethod:"manual"},
     orderSeq:1,basketSeq:1,
   };
 }
@@ -350,9 +345,10 @@ function loadState(){
          the old defaults and cannot be distinguished from a manual pick. */
       if(store.type==="supermarket" && (store.icon==="cart" || store.icon==="store")) store.icon="food";
     }
-    if(parsed.settings && !SKINS[parsed.settings.skin]) parsed.settings.skin="housewife";
-    /* v0.10: the plain green default becomes the housewife character skin. */
-    if(parsed.settings && parsed.settings.skin==="green") parsed.settings.skin="housewife";
+    /* v0.13: the mother skin was removed and the chick is the
+       default; anyone on it (or an unknown skin) moves to the chick.
+       A deliberately chosen plain skin is kept. */
+    if(parsed.settings && !SKINS[parsed.settings.skin]) parsed.settings.skin="chick";
     parsed.settings ||= {}; parsed.orderSeq ||= 1; parsed.basketSeq ||= 1;
     if(typeof parsed.settings.recCollapsed!=="boolean") parsed.settings.recCollapsed=false;
     if(!("familyShareInterestAt" in parsed.settings)) parsed.settings.familyShareInterestAt=null;
@@ -502,7 +498,7 @@ function compressPhoto(file){
 function render(){
   const store=selectedStore();
   const type=typeOf(store);
-  const skin=SKINS[state.settings.skin]||SKINS.housewife;
+  const skin=SKINS[state.settings.skin]||SKINS.chick;
   const rootStyle=document.documentElement.style;
   rootStyle.setProperty("--page",skin.page);
   rootStyle.setProperty("--skin-panel",skin.panel||skin.page);
@@ -571,9 +567,10 @@ function renderTabs(){
     btn.style.setProperty("--tab-ink",type.ink);
     const iconId=storeIcon(store);
     const iconInk=selected?((ICON_COLORS[iconId]||{}).ink||type.ink):type.ink;
-    const count=isOverview(store.id)
-      ? state.items.filter(i=>!i.inBasket).length
-      : remainingOf(store.id).length;
+    /* v0.13: the tab number counts remaining + basket items, so it
+       only reaches 0 after purchase (register pass), not when items
+       are put in the basket. */
+    const count=isOverview(store.id) ? state.items.length : itemsOf(store.id).length;
     const urgent=urgentCountFor(store.id);
     btn.innerHTML=`<span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-name-row"><span class="tab-name">${esc(store.name)}</span>${urgent?`<span class="tab-urgent-badge" aria-label="期限が近いもの${urgent}点">!${urgent>1?urgent:""}</span>`:""}</span><span class="tab-count">${count}</span>`;
     btn.setAttribute("aria-label",store.name+(isOverview(store.id)?"（全てのお店）":"（長押しで並べ替え）")+(urgent?`、期限が近いもの${urgent}点`:""));
@@ -1123,7 +1120,7 @@ function celebrateRegister(){
   const reduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(reduced) return;
   const layer=$("flyLayer");
-  const skin=SKINS[state.settings.skin]||SKINS.housewife;
+  const skin=SKINS[state.settings.skin]||SKINS.chick;
   const colors=["#ef7d1a","#f2a71b","#57a85e","#62b9dc","#f2789f","#7c3aed"];
   for(let i=0;i<42;i++){
     const piece=document.createElement("span");
@@ -1139,7 +1136,7 @@ function celebrateRegister(){
   if(skin.character){
     const char=document.createElement("div");
     char.className="celebrate-char";
-    const color={housewife:"#8fce7a",monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[skin.character]||"#9fd08a";
+    const color={monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[skin.character]||"#9fd08a";
     char.innerHTML=characterSvg(skin.character,color,0);
     layer.appendChild(char);
   }
@@ -1328,7 +1325,7 @@ function openSettings(){
   openSheet("設定・編集",`
     <div class="field">スキン
       <div class="skin-row">${Object.entries(SKINS).map(([key,s])=>
-        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,{housewife:"#8fce7a",monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[s.character]||"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
+        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[s.character]||"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
       </div>
     </div>
     <div class="field">お店
@@ -1359,7 +1356,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.12<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.13<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1465,7 +1462,7 @@ async function allPhotos(){
 async function exportBackup(){
   try{
     const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:12,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:13,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     const file=new File([blob],name,{type:"application/json"});
@@ -1493,7 +1490,7 @@ async function importBackup(file){
       if(!store.icon || !ICONS[store.icon]) store.icon=(STORE_TYPES[store.type]||STORE_TYPES.other).icon;
       if(store.type==="supermarket" && (store.icon==="cart"||store.icon==="store")) store.icon="food";
     }
-    if(!SKINS[next.settings.skin] || next.settings.skin==="green") next.settings.skin="housewife";
+    if(!SKINS[next.settings.skin]) next.settings.skin="chick"; /* v0.13: removed skin -> chick */
     if(typeof next.settings.recCollapsed!=="boolean") next.settings.recCollapsed=false;
     if(!("familyShareInterestAt" in next.settings)) next.settings.familyShareInterestAt=null;
     if(!next.stores.some(x=>x.id===next.settings.selectedStoreId) && !isOverview(next.settings.selectedStoreId))
@@ -1659,9 +1656,10 @@ $("manualForm").addEventListener("submit",(e)=>{
   $("manualDeadline").value="";
   showToast(name+"を"+storeById(destId).name+"に追加したよ");
   /* v0.12: switch to the destination tab immediately; the sheet
-     stays open and the input keeps focus for the next entry. */
+     stays open. v0.13: hide the keyboard after adding (blur), so the
+     list and recommendations are visible again. */
   if(destId!==state.settings.selectedStoreId) selectStore(destId);
-  input.focus();
+  input.blur();
 });
 $("undoBtn").addEventListener("click",()=>{
   if(!undoData) return;
@@ -1811,31 +1809,27 @@ wireSwipeDown($("sheet"),{
   scrollEl:$("sheet"),
 });
 
-/* Horizontal swipe: v0.12 the whole tab content (tab bar + panel)
+/* Horizontal swipe: v0.13 only the current tab's content panel
    follows the finger sideways while dragging, then settles to the
-   adjacent tab (or springs back). Vertical scrolling stays native
-   (touch-action:pan-y); swipes starting on buttons/inputs/chips are
-   ignored so taps keep working. */
+   adjacent tab (or springs back). The tab bar, other tabs, + button
+   and register/history buttons stay fixed; the selected-tab
+   indicator (peeking character) slides to the new tab on switch.
+   Vertical scrolling stays native (touch-action:pan-y); swipes
+   starting on buttons/inputs/chips are ignored so taps keep working. */
 (function wireTabSwipe(){
   const list=$("itemList");
   if(!list) return;
-  const panel=$("panel"), tabsWrap=document.querySelector(".tabs-wrap");
+  const content=$("tabContent");
   let startX=0,startY=0,startT=0,tracking=false,dragging=false,dx=0;
   const setShift=(x,animate)=>{
-    for(const el of [panel,tabsWrap]){
-      if(!el) continue;
-      el.style.transition=animate?"transform .22s ease,opacity .22s ease":"none";
-      el.style.transform=x?`translateX(${x}px)`:"";
-      el.style.opacity=x&&animate?".35":"";
-    }
-    positionPeekChar();
+    if(!content) return;
+    content.style.transition=animate?"transform .22s ease,opacity .22s ease":"none";
+    content.style.transform=x?`translateX(${x}px)`:"";
+    content.style.opacity=x&&animate?".35":"";
   };
   const clearShift=()=>{
-    for(const el of [panel,tabsWrap]){
-      if(!el) continue;
-      el.style.transition=""; el.style.transform=""; el.style.opacity="";
-    }
-    positionPeekChar();
+    if(!content) return;
+    content.style.transition=""; content.style.transform=""; content.style.opacity="";
   };
   const adjacent=(dir)=>{
     const order=tabOrderIds();

@@ -42,6 +42,10 @@
   </div>
 
   <main id="panel" class="panel">
+    <!-- v0.13: only this tab-content block follows the finger on a
+         horizontal swipe. The tab bar, + button, register and history
+         buttons stay fixed. -->
+    <div id="tabContent" class="tab-content">
     <div class="list-toolbar">
       <span id="currentStoreLabel" class="current-store-label"></span>
       <div class="size-switch" role="group" aria-label="表示の大きさ">
@@ -67,6 +71,7 @@
       <div id="listSilhouette" class="list-silhouette" aria-hidden="true"></div>
       <section id="itemList" class="item-list size-medium" aria-live="polite"></section>
     </div>
+    </div>
 
     <!-- One connected add frame: manual input on top, recommendations below.
          It slides up from the bottom when the round + button is pressed;
@@ -76,22 +81,28 @@
       <div class="add-drawer-section">
         <h2 class="add-drawer-heading">手入力</h2>
         <form id="manualForm" class="manual-form">
-          <input id="manualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done" aria-label="買うものを入力">
-          <span class="entry-qty" aria-label="個数">
-            <button type="button" id="manualQtyMinus" aria-label="個数を減らす">－</button>
-            <span id="manualQtyNum" class="entry-qty-num">1</span>
-            <button type="button" id="manualQtyPlus" aria-label="個数を増やす">＋</button>
-          </span>
-          <button class="add-btn" type="submit">＋追加</button>
-          <!-- Destination + optional deadline live only below the input
-               (v0.12: the duplicate selector above was removed). -->
+          <div class="manual-main-row">
+            <input id="manualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done" aria-label="買うものを入力">
+            <span class="entry-qty" aria-label="個数">
+              <button type="button" id="manualQtyMinus" aria-label="個数を減らす">－</button>
+              <span id="manualQtyNum" class="entry-qty-num">1</span>
+              <button type="button" id="manualQtyPlus" aria-label="個数を増やす">＋</button>
+            </span>
+          </div>
+          <!-- v0.13: destination + optional deadline sit between the
+               manual input and the add button, vertically aligned
+               (same label line, same control height). -->
           <div class="manual-sub-row">
-            <span class="manual-sub-label">追加先</span>
-            <button id="manualStoreBtn" class="store-selector" type="button"></button>
-            <label class="deadline-label">期限
+            <div class="manual-sub-field">
+              <span class="manual-sub-label">追加先</span>
+              <button id="manualStoreBtn" class="store-selector" type="button"></button>
+            </div>
+            <label class="manual-sub-field deadline-label">
+              <span class="manual-sub-label">期限</span>
               <input id="manualDeadline" class="deadline-input" type="date" aria-label="期限（任意）">
             </label>
           </div>
+          <button class="add-btn" type="submit">＋追加</button>
         </form>
       </div>
 

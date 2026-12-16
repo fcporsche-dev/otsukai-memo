@@ -1012,3 +1012,39 @@ body{background:var(--page)}
   .basket-chip.chip-pop-in{animation-duration:.01ms}
   .confetti-piece,.celebrate-char{display:none}
 }
+
+/* ===== v0.13 fixes ===== */
+/* 1. Horizontal swipe moves only the tab content; tab bar, + button,
+   register/history buttons stay fixed. */
+.tab-content{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:9px;
+  will-change:transform;
+}
+.tab-content .list-wrap{flex:1 1 auto;min-height:0;display:flex}
+.tab-content .item-list{flex:1 1 auto;min-height:0}
+/* Selected-tab indicator (peeking character) slides to the new tab. */
+.skin-char-peek{transition:left .25s ease,top .25s ease}
+/* 4. Destination + deadline between the manual input and the add
+   button, vertically aligned: same label line, same control height. */
+.add-drawer .manual-form{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:100%;min-width:0}
+.manual-main-row{display:flex;gap:7px;align-items:stretch;min-width:0;width:100%}
+.manual-main-row .manual-input{flex:1 1 auto;min-width:0}
+.manual-sub-row{
+  order:0;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:8px;align-items:start;flex-wrap:nowrap;
+}
+.manual-sub-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.manual-sub-label{font-size:12px;font-weight:800;color:var(--panel-ink);line-height:1.2}
+.manual-sub-row .store-selector{
+  order:0;width:100%;max-width:none;min-height:40px;height:40px;
+  padding:0 10px;font-size:13.5px;text-align:left;
+}
+.deadline-label{margin-left:0}
+.deadline-input{
+  width:100%;min-width:0;min-height:40px;height:40px;padding:0 8px;
+  font-size:13.5px;
+}
+.add-drawer .add-btn{width:100%;min-height:54px}
+@media (prefers-reduced-motion:reduce){
+  .skin-char-peek{transition:none}
+}
