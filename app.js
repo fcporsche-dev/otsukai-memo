@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.13 - data stays on this device only. */
+/* おつかいメモ v0.14 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -547,9 +547,17 @@ function ensureTabVisible(storeId){
   const nav=$("storeTabs");
   const btn=[...nav.children].find(b=>b.dataset.storeId===storeId);
   if(!btn) return;
+  /* v0.14: leave a peek of the neighbouring tab on whichever side
+     still has tabs, so it is clear more tabs exist left/right
+     instead of the selected tab sitting flush at the edge. */
+  const peek=22;
+  const idx=[...nav.children].indexOf(btn);
+  const hasLeft=idx>0, hasRight=idx<nav.children.length-1;
   const left=btn.offsetLeft, right=left+btn.offsetWidth;
-  if(left<nav.scrollLeft) nav.scrollLeft=Math.max(0,left-4);
-  else if(right>nav.scrollLeft+nav.clientWidth) nav.scrollLeft=right-nav.clientWidth+4;
+  const viewLeft=nav.scrollLeft+(hasLeft?peek:0);
+  const viewRight=nav.scrollLeft+nav.clientWidth-(hasRight?peek:0);
+  if(left<viewLeft) nav.scrollLeft=Math.max(0,left-(hasLeft?peek:0));
+  else if(right>viewRight) nav.scrollLeft=right-nav.clientWidth+(hasRight?peek:0);
 }
 function renderTabs(){
   const nav=$("storeTabs"); nav.innerHTML="";
@@ -572,7 +580,10 @@ function renderTabs(){
        are put in the basket. */
     const count=isOverview(store.id) ? state.items.length : itemsOf(store.id).length;
     const urgent=urgentCountFor(store.id);
-    btn.innerHTML=`<span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-name-row"><span class="tab-name">${esc(store.name)}</span>${urgent?`<span class="tab-urgent-badge" aria-label="期限が近いもの${urgent}点">!${urgent>1?urgent:""}</span>`:""}</span><span class="tab-count">${count}</span>`;
+    /* v0.14: icon and count side by side on the top row, name below,
+       so the peeking character no longer overlaps the title. The
+       count is not shown when it is 0 (space kept, layout stable). */
+    btn.innerHTML=`<span class="tab-meta-row"><span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-count${count?"":" is-zero"}"${count?"":' aria-hidden="true"'}>${count}</span></span><span class="tab-name-row"><span class="tab-name">${esc(store.name)}</span>${urgent?`<span class="tab-urgent-badge" aria-label="期限が近いもの${urgent}点">!${urgent>1?urgent:""}</span>`:""}</span>`;
     btn.setAttribute("aria-label",store.name+(isOverview(store.id)?"（全てのお店）":"（長押しで並べ替え）")+(urgent?`、期限が近いもの${urgent}点`:""));
     btn.addEventListener("click",()=>{
       if(Date.now()<suppressTabClickUntil) return;
@@ -666,14 +677,16 @@ function itemRow(item){
   if(urgent) row.classList.add("urgent-deadline");
   const deadlineHtml=item.deadline
     ? `<span class="item-deadline${urgent?" urgent":""}">${esc(deadlineLabel(item.deadline))}</span>` : "";
+  /* v0.14: star at the item's left, no よく使う text; a rounded
+     SVG star that glows slightly when ON. */
   row.innerHTML=`
     ${canSort?`<input type="checkbox" class="sort-check" ${sortChecked?"checked":""} aria-label="${esc(item.name)}を仕分け対象にする">`:""}
+    <button type="button" class="star-btn ${fav?"on":""}" aria-label="よく買うもの" aria-pressed="${fav}">
+      <svg class="star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9z" fill="${fav?"currentColor":"none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    </button>
     <span class="item-name" role="button" aria-label="${esc(item.name)}を編集">${esc(item.name)}${deadlineHtml}</span>
     <span class="row-controls">
     <button type="button" class="row-icon-btn trash" aria-label="削除">🗑</button>
-    <button type="button" class="star-btn ${fav?"on":""}" aria-label="よく買うもの">
-      <span class="star">${fav?"★":"☆"}</span>${fav?`<span class="star-label">よく買う</span>`:""}
-    </button>
     <span class="qty">
       <button type="button" data-act="minus" aria-label="個数を減らす">－</button>
       <span class="qty-num">${item.qty}</span>
@@ -1356,7 +1369,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.13<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.14<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1462,7 +1475,7 @@ async function allPhotos(){
 async function exportBackup(){
   try{
     const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:13,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:14,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     const file=new File([blob],name,{type:"application/json"});
@@ -1809,27 +1822,30 @@ wireSwipeDown($("sheet"),{
   scrollEl:$("sheet"),
 });
 
-/* Horizontal swipe: v0.13 only the current tab's content panel
-   follows the finger sideways while dragging, then settles to the
-   adjacent tab (or springs back). The tab bar, other tabs, + button
-   and register/history buttons stay fixed; the selected-tab
-   indicator (peeking character) slides to the new tab on switch.
-   Vertical scrolling stays native (touch-action:pan-y); swipes
-   starting on buttons/inputs/chips are ignored so taps keep working. */
+/* Horizontal swipe: only the current tab's content panel follows
+   the finger sideways while dragging, then settles to the adjacent
+   tab (or springs back). The tab bar, other tabs, + button and
+   register/history buttons stay fixed; the selected-tab indicator
+   (peeking character) slides to the new tab on switch.
+   v0.14: right-to-left swipes sometimes did nothing because a swipe
+   starting on a button/control (cart, quantity, star, chips - most
+   of the right side of a row, exactly where a right-to-left swipe
+   begins) was ignored. Swipes may now start anywhere in the tab
+   content, controls included; the click after a real horizontal
+   drag is suppressed so taps still work and nothing fires by
+   accident. Vertical scrolling stays native (touch-action:pan-y).
+   No opacity fade anywhere, so switching never blinks out. */
 (function wireTabSwipe(){
-  const list=$("itemList");
-  if(!list) return;
   const content=$("tabContent");
+  if(!content) return;
   let startX=0,startY=0,startT=0,tracking=false,dragging=false,dx=0;
+  let suppressClickUntil=0;
   const setShift=(x,animate)=>{
-    if(!content) return;
-    content.style.transition=animate?"transform .22s ease,opacity .22s ease":"none";
+    content.style.transition=animate?"transform .22s ease":"none";
     content.style.transform=x?`translateX(${x}px)`:"";
-    content.style.opacity=x&&animate?".35":"";
   };
   const clearShift=()=>{
-    if(!content) return;
-    content.style.transition=""; content.style.transform=""; content.style.opacity="";
+    content.style.transition=""; content.style.transform="";
   };
   const adjacent=(dir)=>{
     const order=tabOrderIds();
@@ -1840,7 +1856,7 @@ wireSwipeDown($("sheet"),{
   const begin=(x,y,target)=>{
     tracking=false; dragging=false; dx=0;
     if(addDrawerOpen) return;
-    if(target.closest("button,input,select,textarea,a,.basket-chip,.sort-check")) return;
+    if(target.closest("input,select,textarea,a")) return;
     startX=x; startY=y; startT=Date.now(); tracking=true;
   };
   const move=(x,y,prevent)=>{
@@ -1862,46 +1878,48 @@ wireSwipeDown($("sheet"),{
     tracking=false;
     if(!dragging) return;
     dragging=false;
+    suppressClickUntil=Date.now()+450;
     const dir=dx<0?1:-1;
     const targetId=adjacent(dir);
     const fast=Math.abs(dx)>36 && Date.now()-startT<350;
     if(targetId && (Math.abs(dx)>64 || fast)){
-      /* Slide out, switch, slide in from the other side. */
-      setShift(dir*-90,true);
+      /* Slide out, switch, slide in from the other side - transform
+         only, never opacity, so the content does not disappear. */
+      setShift(dir*-72,true);
       setTimeout(()=>{
         selectStore(targetId);
-        setShift(dir*90,false);
+        setShift(dir*72,false);
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
           setShift(0,true);
           setTimeout(clearShift,240);
         }));
-      },200);
+      },190);
     }else{
       setShift(0,true);
       setTimeout(clearShift,240);
     }
     dx=0;
   };
-  list.addEventListener("touchstart",(e)=>{
+  content.addEventListener("touchstart",(e)=>{
     if(e.touches.length!==1){ tracking=false; return; }
     const t=e.touches[0];
     begin(t.clientX,t.clientY,e.target);
   },{passive:true});
-  list.addEventListener("touchmove",(e)=>{
+  content.addEventListener("touchmove",(e)=>{
     if(e.touches.length!==1) return;
     const t=e.touches[0];
     move(t.clientX,t.clientY,()=>e.preventDefault());
   },{passive:false});
-  list.addEventListener("touchend",finish);
-  list.addEventListener("touchcancel",finish);
+  content.addEventListener("touchend",finish);
+  content.addEventListener("touchcancel",finish);
   /* Mouse / pen: same follow-finger drag for desktop checking. */
   let pointerId=null;
-  list.addEventListener("pointerdown",(e)=>{
+  content.addEventListener("pointerdown",(e)=>{
     if(e.pointerType==="touch") return;
     pointerId=e.pointerId;
     begin(e.clientX,e.clientY,e.target);
   });
-  list.addEventListener("pointermove",(e)=>{
+  content.addEventListener("pointermove",(e)=>{
     if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
     move(e.clientX,e.clientY,()=>e.preventDefault());
   });
@@ -1909,8 +1927,14 @@ wireSwipeDown($("sheet"),{
     if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
     pointerId=null; finish();
   };
-  list.addEventListener("pointerup",pointerFinish);
-  list.addEventListener("pointercancel",pointerFinish);
+  content.addEventListener("pointerup",pointerFinish);
+  content.addEventListener("pointercancel",pointerFinish);
+  /* A swipe that started on a control must not also tap it. */
+  content.addEventListener("click",(e)=>{
+    if(Date.now()<suppressClickUntil){
+      e.preventDefault(); e.stopPropagation();
+    }
+  },true);
 })();
 
 /* ---------- tab bar: smooth manual scroll + long-press reorder ----------

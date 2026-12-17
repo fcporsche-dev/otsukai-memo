@@ -22,7 +22,10 @@
   <header class="topbar">
     <div class="title-wrap">
       <span class="app-name">おつかいメモ</span>
-      <h1 class="remaining">今日買うもの残り<span id="remainingCount" class="remaining-count">0</span>点</h1>
+      <h1 class="remaining" aria-label="今日買うもの残り">
+        <span class="remaining-label"><span>今日買うもの</span><span>残り</span></span>
+        <span id="remainingCount" class="remaining-count">0</span><span class="remaining-unit">点</span>
+      </h1>
     </div>
     <div class="top-actions">
       <button id="settingsBtn" class="icon-btn top-icon-btn edit-top-btn" type="button" aria-label="設定・編集" title="設定・編集">
@@ -73,61 +76,62 @@
     </div>
     </div>
 
-    <!-- One connected add frame: manual input on top, recommendations below.
-         It slides up from the bottom when the round + button is pressed;
-         the button then becomes a light-blue - and slides it back down. -->
-    <section id="addDrawer" class="add-area add-drawer" aria-label="項目を追加" aria-hidden="true">
-      <div id="addDrawerHandle" class="add-drawer-handle" role="button" tabindex="-1" aria-label="下にスワイプして追加欄を閉じる"><span class="add-drawer-handle-bar"></span></div>
-      <div class="add-drawer-section">
-        <h2 class="add-drawer-heading">手入力</h2>
-        <form id="manualForm" class="manual-form">
-          <div class="manual-main-row">
-            <input id="manualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done" aria-label="買うものを入力">
-            <span class="entry-qty" aria-label="個数">
-              <button type="button" id="manualQtyMinus" aria-label="個数を減らす">－</button>
-              <span id="manualQtyNum" class="entry-qty-num">1</span>
-              <button type="button" id="manualQtyPlus" aria-label="個数を増やす">＋</button>
-            </span>
-          </div>
-          <!-- v0.13: destination + optional deadline sit between the
-               manual input and the add button, vertically aligned
-               (same label line, same control height). -->
-          <div class="manual-sub-row">
-            <div class="manual-sub-field">
-              <span class="manual-sub-label">追加先</span>
-              <button id="manualStoreBtn" class="store-selector" type="button"></button>
-            </div>
-            <label class="manual-sub-field deadline-label">
-              <span class="manual-sub-label">期限</span>
-              <input id="manualDeadline" class="deadline-input" type="date" aria-label="期限（任意）">
-            </label>
-          </div>
-          <button class="add-btn" type="submit">＋追加</button>
-        </form>
-      </div>
-
-      <div class="add-drawer-section add-drawer-recommendations">
-        <button id="recCollapseBtn" class="add-drawer-heading rec-collapse-btn" type="button" aria-expanded="true" aria-controls="recCollapseBody">
-          <span>おすすめ追加（タップで追加）</span><span id="recCollapseChevron" class="rec-collapse-chevron" aria-hidden="true">⌄</span>
-        </button>
-        <div id="recCollapseBody" class="rec-collapse-body">
-          <div class="rec-toggle-row" aria-label="おすすめの表示切り替え">
-            <button id="favToggle" class="mini-toggle" type="button"></button>
-            <button id="pastToggle" class="mini-toggle" type="button"></button>
-          </div>
-          <p id="recNote" class="rec-note"></p>
-          <div id="recList" class="rec-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <button id="addItemFab" class="add-item-fab" type="button" aria-label="新しい項目を追加" aria-controls="addDrawer" aria-expanded="false">＋</button>
-
     <div class="register-row">
       <button id="registerBtn" class="register-btn" type="button" disabled>かご0点・レジ通過！</button>
       <button id="todayHistoryBtn" class="today-history-btn" type="button">◷ 履歴<span id="todayBadge" class="badge" hidden></span></button>
     </div>
   </main>
+
+  <!-- v0.14: add frame lives outside the panel so it is frontmost
+       above the tabs. One connected add frame: manual input on top, recommendations below.
+       It slides up from the bottom when the round + button is pressed;
+       the button then becomes a light-blue - and slides it back down. -->
+  <section id="addDrawer" class="add-area add-drawer" aria-label="項目を追加" aria-hidden="true">
+    <div id="addDrawerHandle" class="add-drawer-handle" role="button" tabindex="-1" aria-label="下にスワイプして追加欄を閉じる"><span class="add-drawer-handle-bar"></span></div>
+    <div class="add-drawer-section">
+      <h2 class="add-drawer-heading">手入力</h2>
+      <form id="manualForm" class="manual-form">
+        <div class="manual-main-row">
+          <input id="manualInput" class="manual-input manual-input-big" type="text" placeholder="買うものを入れる" autocomplete="off" enterkeyhint="done" aria-label="買うものを入力">
+          <span class="entry-qty" aria-label="個数">
+            <button type="button" id="manualQtyMinus" aria-label="個数を減らす">－</button>
+            <span id="manualQtyNum" class="entry-qty-num">1</span>
+            <button type="button" id="manualQtyPlus" aria-label="個数を増やす">＋</button>
+          </span>
+        </div>
+        <!-- v0.13: destination + optional deadline sit between the
+             manual input and the add button, vertically aligned
+             (same label line, same control height). -->
+        <div class="manual-sub-row">
+          <div class="manual-sub-field">
+            <span class="manual-sub-label">追加先</span>
+            <button id="manualStoreBtn" class="store-selector" type="button"></button>
+          </div>
+          <label class="manual-sub-field deadline-label">
+            <span class="manual-sub-label">期限</span>
+            <input id="manualDeadline" class="deadline-input" type="date" aria-label="期限（任意）">
+          </label>
+        </div>
+        <button class="add-btn" type="submit">＋追加</button>
+      </form>
+    </div>
+
+    <div class="add-drawer-section add-drawer-recommendations">
+      <button id="recCollapseBtn" class="add-drawer-heading rec-collapse-btn" type="button" aria-expanded="true" aria-controls="recCollapseBody">
+        <span>おすすめ追加（タップで追加）</span><span id="recCollapseChevron" class="rec-collapse-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="recCollapseBody" class="rec-collapse-body">
+        <div class="rec-toggle-row" aria-label="おすすめの表示切り替え">
+          <button id="favToggle" class="mini-toggle" type="button"></button>
+          <button id="pastToggle" class="mini-toggle" type="button"></button>
+        </div>
+        <p id="recNote" class="rec-note"></p>
+        <div id="recList" class="rec-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <button id="addItemFab" class="add-item-fab" type="button" aria-label="新しい項目を追加" aria-controls="addDrawer" aria-expanded="false">＋</button>
 </div>
 
 <div id="sheetBackdrop" class="sheet-backdrop" hidden>
