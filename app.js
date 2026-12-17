@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.15 - data stays on this device only. */
+/* おつかいメモ v0.16 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -163,7 +163,7 @@ function characterSvg(kind,color,seed=0){
    fixed by store genre; the skin swaps the character itself. */
 const GENRE_POSES = {
   supermarket:{prop:"carrot",mouth:"smile"},
-  drugstore:{prop:"thumb",mouth:"smile"},
+  drugstore:{prop:"medicine",mouth:"smile"},
   homecenter:{prop:"hammer",mouth:"open"},
   convenience:{prop:"wave",mouth:"open"},
   children:{prop:"heart",mouth:"smile"},
@@ -212,7 +212,10 @@ function peekingCharacterSvg(kind,color,genre){
   /* Genre prop held up at the side. */
   const props={
     carrot:`<g transform="translate(84 30) rotate(18)"><path d="M0 22C-3 12 1 3 8-1l4 5C9 10 5 17 0 22z" fill="#f08c1a"/><path d="M8-1C7-7 10-11 15-13c-1 6-3 10-7 12zm1 1c2-5 6-8 11-8-2 5-6 8-11 8z" fill="#4fae4a"/></g>`,
-    thumb:`<g transform="translate(82 34)"><path d="M2 18V6a4 4 0 0 1 8 0v4h7a3 3 0 0 1 3 4l-2 9a4 4 0 0 1-4 3H2z" fill="#ffe3d3" stroke="${ink}" stroke-width="2"/><rect x="-4" y="10" width="7" height="16" rx="2" fill="#62b9dc"/></g>`,
+    /* v0.16: drugstore prop is a medicine cross badge with a small
+       bandage beside the character - no hand (the old thumbs-up
+       hand looked wrong on the ひまわり tab). */
+    medicine:`<g transform="translate(84 32)"><rect x="-12" y="-14" width="24" height="24" rx="7" fill="#fff" stroke="#bcd6e8" stroke-width="2"/><path d="M-2.6-9h5.2v6.4H9v5.2H2.6V9H-2.6V2.6H-9V-2.6h6.4z" fill="#e4574d"/><g transform="translate(2 16) rotate(-24)"><rect x="-11" y="-4" width="22" height="8" rx="4" fill="#f3cf9f" stroke="#d9a45f" stroke-width="1.4"/><rect x="-3.4" y="-4" width="6.8" height="8" fill="#fbe7c8"/><circle cx="-7" cy="0" r=".9" fill="#d9a45f"/><circle cx="7" cy="0" r=".9" fill="#d9a45f"/></g></g>`,
     hammer:`<g transform="translate(84 26) rotate(24)"><rect x="-2.5" y="2" width="5" height="24" rx="2" fill="#b5762e"/><path d="M-11-8h16a5 5 0 0 1 5 5v4H-6v-4a5 5 0 0 1-5-5z" fill="#9fb3bd" stroke="${ink}" stroke-width="1.6"/></g>`,
     wave:`<g transform="translate(84 30)"><path d="M0 22V8M-7 12L0 4l7 8" stroke="#ffe3d3" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M-11 0a13 13 0 0 1 22 0" fill="none" stroke="#f2a71b" stroke-width="3" stroke-linecap="round"/></g>`,
     heart:`<path d="M84 46c-10-8-13-13-9-18 3-4 8-3 9 1 1-4 6-5 9-1 4 5 1 10-9 18z" fill="#f2789f"/>`,
@@ -711,6 +714,14 @@ function itemRow(item){
   row.querySelector(".basket-btn").addEventListener("click",(e)=>toggleBasket(item,row,e.currentTarget));
   row.querySelector(".star-btn").addEventListener("click",()=>{
     setFavorite(item.name,item.storeId,!fav); render();
+    /* v0.16: the star glows only for the moment it is pressed
+       (light leaking out), then returns to normal - no persistent
+       ON glow. render() rebuilt the row, so flash the new button. */
+    const btn=document.querySelector(`.item-row[data-item-id="${item.id}"] .star-btn`);
+    if(btn){
+      btn.classList.add("star-flash");
+      setTimeout(()=>btn.classList.remove("star-flash"),520);
+    }
   });
   row.querySelector('[data-act="minus"]').addEventListener("click",()=>{
     if(item.qty>1){item.qty--;render();}
@@ -1216,6 +1227,7 @@ function registerPass(){
 /* ---------- sheets ---------- */
 let sheetOnClose=null;
 function openSheet(title,html,onClose=null,kind=""){
+  if($("sheet").dataset.kind!==kind) $("sheet").scrollTop=0;
   $("sheetTitle").textContent=title;
   $("sheetBody").innerHTML=html;
   $("sheetBackdrop").hidden=false;
@@ -1373,7 +1385,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.15<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.16<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1476,23 +1488,58 @@ async function allPhotos(){
   await loadPhotos();
   return Object.fromEntries(photoCache.entries());
 }
+/* v0.16: Android showed 書き出せなかったよ. Cause: the old code
+   awaited the photo DB before calling navigator.share(), so the
+   tap's user activation had expired and share() rejected with
+   NotAllowedError - with no fallback. Now: build the file
+   synchronously from the in-memory photo cache (loaded at
+   startup) so share keeps its activation, and if share still
+   fails for any reason other than the user cancelling, fall back
+   to a plain download instead of giving up. */
+let exportBusy=false;
 async function exportBackup(){
+  if(exportBusy) return;
+  exportBusy=true;
   try{
-    const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:15,exportedAt:new Date().toISOString(),state,photos};
+    let photos=Object.fromEntries(photoCache.entries());
+    const missingPhoto=state.items.some(i=>i.photoId && !(i.photoId in photos));
+    if(missingPhoto){
+      /* Rare: cache not loaded yet. Loading may spend the tap's
+         activation, so this path goes straight to download. */
+      await loadPhotos();
+      photos=Object.fromEntries(photoCache.entries());
+    }
+    const data={app:"otsukai-memo",version:16,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
-    const file=new File([blob],name,{type:"application/json"});
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:"おつかいメモ バックアップ"});
-    }else{
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement("a"); a.href=url; a.download=name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),4000);
+    let shared=false;
+    if(!missingPhoto && typeof File!=="undefined" && navigator.canShare && navigator.share){
+      try{
+        const file=new File([blob],name,{type:"application/json"});
+        if(navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:"おつかいメモ バックアップ"});
+          shared=true;
+        }
+      }catch(e){
+        if(e?.name==="AbortError") return; /* user cancelled the share sheet */
+        /* fall through to download */
+      }
     }
-    showToast("バックアップを書き出したよ");
-  }catch(e){ if(e?.name!=="AbortError") showToast("書き出せなかったよ",3000); }
+    if(shared){
+      showToast("バックアップを書き出したよ");
+      return;
+    }
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url; a.download=name; a.rel="noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    showToast("バックアップをダウンロードしたよ");
+  }catch(e){
+    showToast("書き出せなかったよ。もう一度押してみてね",3500);
+  }finally{
+    exportBusy=false;
+  }
 }
 async function importBackup(file){
   try{
@@ -1606,6 +1653,8 @@ function openAddDrawer(){
 }
 function closeAddDrawer(){
   addDrawerOpen=false;
+  lastKeyboardHeight=0;
+  clearAddSheetPin();
   const drawer=$("addDrawer"), fab=$("addItemFab");
   drawer.classList.remove("open","swipe-dragging");
   drawer.style.transform=""; drawer.style.opacity="";
@@ -1714,15 +1763,37 @@ $("photoDeleteBtn").addEventListener("click",async()=>{
 /* v0.12: keep the add sheet above the on-screen keyboard. The
    visual viewport shrinks when the keyboard opens; expose the covered
    height as --kb so CSS can raise the sheet and the FAB. */
+/* v0.16: once the keyboard has lifted the add sheet, hiding the
+   keyboard must not drop it back down - it stays where it was,
+   just above where the keyboard was. The last keyboard height is
+   pinned as an inline bottom until the sheet closes or the
+   keyboard opens again. */
+let lastKeyboardHeight=0;
+function clearAddSheetPin(){
+  $("addDrawer").style.bottom="";
+  $("addDrawer").style.maxHeight="";
+  $("addItemFab").style.bottom="";
+}
 function syncKeyboardInset(){
   const vv=window.visualViewport;
   let kb=0;
   if(vv) kb=Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
   document.documentElement.style.setProperty("--kb", Math.round(kb)+"px");
   document.body.classList.toggle("keyboard-open", kb>80);
-  if(kb>80 && addDrawerOpen){
-    const drawer=$("addDrawer");
-    if(drawer) drawer.scrollTop=0;
+  if(kb>80){
+    lastKeyboardHeight=Math.round(kb);
+    clearAddSheetPin(); /* CSS keyboard-open rule positions it */
+    if(addDrawerOpen){
+      const drawer=$("addDrawer");
+      if(drawer) drawer.scrollTop=0;
+    }
+  }else if(addDrawerOpen && lastKeyboardHeight>80){
+    const pin=Math.min(lastKeyboardHeight, Math.max(80, window.innerHeight-240));
+    $("addDrawer").style.bottom=(pin+4)+"px";
+    /* Keep the keyboard-open height cap too, or the sheet grows
+       upward off the top of the screen once the keyboard hides. */
+    $("addDrawer").style.maxHeight="calc(100dvh - "+pin+"px - 20px)";
+    $("addItemFab").style.bottom=(pin+12)+"px";
   }
   positionPeekChar();
 }
@@ -1821,7 +1892,10 @@ wireSwipeDown($("addDrawer"),{
   scrollEl:$("addDrawer"),
 });
 wireSwipeDown($("sheet"),{
-  isOpen:()=>$("sheet").dataset.kind==="history" && !$("sheetBackdrop").hidden,
+  /* v0.16: settings sheet too - handle bar on top, pull down to
+     dismiss, but only once its own scroll is back at the top
+     (wireSwipeDown hands over from inner scrolling). */
+  isOpen:()=>["history","settings"].includes($("sheet").dataset.kind) && !$("sheetBackdrop").hidden,
   close:closeSheet,
   scrollEl:$("sheet"),
 });

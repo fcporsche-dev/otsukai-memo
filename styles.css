@@ -1182,3 +1182,50 @@ body.character-skin .tabs-wrap{margin-top:42px}
 @media (max-height:620px){
   .app-logo{width:126px;height:32px}
 }
+
+/* ===== v0.16 fixes ===== */
+/* 2. Star glows only for the moment it is pressed, light leaking
+   out around it; afterwards it is back to normal (filled gold when
+   ON, outline when OFF) with no persistent glow. */
+.star-btn{position:relative;overflow:visible}
+.star-btn.on{background:none}
+.star-btn.on .star-svg{filter:none}
+.star-btn:active{
+  background:radial-gradient(circle at 50% 50%,rgba(242,167,27,.45),rgba(242,167,27,0) 70%);
+}
+.star-btn:active .star-svg{
+  filter:drop-shadow(0 0 6px rgba(242,167,27,.9));
+}
+.star-btn.star-flash::after{
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(255,214,110,.95) 0%,rgba(242,167,27,.55) 42%,rgba(242,167,27,0) 72%);
+  pointer-events:none;
+  animation:starLeak .5s ease-out forwards;
+}
+.star-btn.star-flash .star-svg{
+  animation:starPop .5s ease-out;
+}
+@keyframes starLeak{
+  0%{transform:scale(.45);opacity:1}
+  100%{transform:scale(1.9);opacity:0}
+}
+@keyframes starPop{
+  0%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(242,167,27,0))}
+  30%{transform:scale(1.28);filter:drop-shadow(0 0 9px rgba(242,167,27,.95))}
+  100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(242,167,27,0))}
+}
+@media (prefers-reduced-motion:reduce){
+  .star-btn.star-flash::after,.star-btn.star-flash .star-svg{animation-duration:.01ms}
+}
+
+/* 4. Sheets (settings / history) get a handle bar at the top;
+   pull down to dismiss once scrolled back to the top. */
+.sheet{padding-top:8px}
+.sheet-handle{
+  display:flex;justify-content:center;padding:4px 0 8px;margin:0 -16px 2px;
+  cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
+}
+.sheet-handle-bar{
+  width:52px;height:6px;border-radius:999px;background:#c3d2c6;display:block;
+}
+.sheet.swipe-dragging{transition:none;animation:none}
