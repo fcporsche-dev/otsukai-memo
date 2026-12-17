@@ -21,7 +21,24 @@
 <div id="app" class="app">
   <header class="topbar">
     <div class="title-wrap">
-      <span class="app-name">おつかいメモ</span>
+      <span class="app-name" role="img" aria-label="おつかいメモ">
+        <svg class="app-logo" viewBox="0 0 148 38" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="logoFabricShadow" x="-8%" y="-12%" width="116%" height="132%">
+              <feDropShadow dx="0" dy="1.4" stdDeviation="0.7" flood-color="#6b4a1f" flood-opacity="0.28"/>
+            </filter>
+          </defs>
+          <g filter="url(#logoFabricShadow)">
+            <text class="logo-word logo-word-green" x="1" y="25">おつかい</text>
+            <text class="logo-word logo-word-orange" x="91" y="25">メモ</text>
+            <path class="logo-leaf" d="M126 2c6-3 12-1 15 4-5 4-12 3-16-1-1-1 0-2 1-3z"/>
+            <path class="logo-leaf-vein" d="M127 5c4-1 8-1 12 0"/>
+            <path class="logo-stitch-line logo-stitch-green" d="M3 33h83"/>
+            <path class="logo-stitch-line logo-stitch-orange" d="M88 33h52"/>
+            <path class="logo-stitch-cross" d="m2 30 5 5m0-5-5 5M141 30l5 5m0-5-5 5"/>
+          </g>
+        </svg>
+      </span>
       <h1 class="remaining" aria-label="今日買うもの残り">
         <span class="remaining-label"><span>今日買うもの</span><span>残り</span></span>
         <span id="remainingCount" class="remaining-count">0</span><span class="remaining-unit">点</span>

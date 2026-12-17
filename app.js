@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.14 - data stays on this device only. */
+/* おつかいメモ v0.15 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -499,6 +499,10 @@ function render(){
   const store=selectedStore();
   const type=typeOf(store);
   const skin=SKINS[state.settings.skin]||SKINS.chick;
+  /* v0.15: only character skins reserve room above the tabs, so the
+     peeking character clears the header text. Solid skins keep the
+     exact v0.14 tab position. */
+  document.body.classList.toggle("character-skin",!!skin.character);
   const rootStyle=document.documentElement.style;
   rootStyle.setProperty("--page",skin.page);
   rootStyle.setProperty("--skin-panel",skin.panel||skin.page);
@@ -1369,7 +1373,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.14<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
+    <p class="note">おつかいメモ バージョン0.15<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`);
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1475,7 +1479,7 @@ async function allPhotos(){
 async function exportBackup(){
   try{
     const photos=await allPhotos();
-    const data={app:"otsukai-memo",version:14,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:15,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     const file=new File([blob],name,{type:"application/json"});

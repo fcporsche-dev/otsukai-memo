@@ -1148,3 +1148,37 @@ body.keyboard-open .add-item-fab{bottom:calc(var(--kb) + 12px)}
   body.keyboard-open .add-drawer{bottom:calc(var(--kb) + 4px);max-height:calc(100dvh - var(--kb) - 20px)}
   body.keyboard-open .add-item-fab{bottom:calc(var(--kb) + 12px)}
 }
+
+/* ===== v0.15 fixes ===== */
+/* 1. Character skins only: lower the whole tab area (tabs + panel
+   below follow in flow) so the peeking character no longer overlaps
+   the header text. Solid-colour skins are unchanged. */
+body.character-skin .tabs-wrap{margin-top:42px}
+@media (max-height:620px){
+  body.character-skin .tabs-wrap{margin-top:42px}
+}
+
+/* 2. Stitched-fabric logo (bottom-left mock): green おつかい +
+   orange メモ as SVG text, pale dashed stitching around the
+   glyphs, dashed underline with cross stitches, small leaf. */
+.app-name{display:inline-flex;align-items:center;line-height:0}
+.app-logo{width:140px;height:36px;display:block;overflow:visible}
+.logo-word{
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
+  font-size:24px;font-weight:900;letter-spacing:.01em;
+  paint-order:stroke fill;stroke-linejoin:round;
+}
+.logo-word-green{fill:#2f7d32;stroke:#fff3cf;stroke-width:1.4px;stroke-dasharray:3.2 2.1}
+.logo-word-orange{fill:#ef7d1a;stroke:#fff3cf;stroke-width:1.4px;stroke-dasharray:3.2 2.1}
+.logo-leaf{fill:#57a85e;stroke:#2f7d32;stroke-width:1;stroke-dasharray:2.4 1.7;stroke-linejoin:round}
+.logo-leaf-vein{fill:none;stroke:#dff3c9;stroke-width:1;stroke-dasharray:2 1.5;stroke-linecap:round}
+.logo-stitch-line{fill:none;stroke-width:1.8;stroke-dasharray:5 3.4;stroke-linecap:round}
+.logo-stitch-green{stroke:#57a85e}
+.logo-stitch-orange{stroke:#ef7d1a}
+.logo-stitch-cross{fill:none;stroke:#8a6d3b;stroke-width:1.3;stroke-linecap:round}
+@media (max-width:380px){
+  .app-logo{width:132px;height:34px}
+}
+@media (max-height:620px){
+  .app-logo{width:126px;height:32px}
+}
