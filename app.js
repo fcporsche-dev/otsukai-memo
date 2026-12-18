@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.21 - data stays on this device only. */
+/* おつかいメモ v0.22 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -165,35 +165,52 @@ function characterSvg(kind,color,seed=0){
     <path d="M35 56h30l-6 9-4.5-5.5L50 65l-4.5-5.5L41 65z" fill="#fff"/>${cheeks}
     ${ribbon(50,19,.9)}`;
   }else if(kind==="sheep"){
-    /* Fluffy wool made of overlapping circles, droopy ears, plain
-       face - an original sheep, no existing character. */
-    const wool=`<g fill="${color}" stroke="#c9b18c" stroke-width="2.6">
-      <circle cx="28" cy="34" r="13"/><circle cx="42" cy="24" r="14"/><circle cx="58" cy="24" r="14"/>
-      <circle cx="72" cy="34" r="13"/><circle cx="24" cy="50" r="11"/><circle cx="76" cy="50" r="11"/>
-      <circle cx="34" cy="66" r="10"/><circle cx="66" cy="66" r="10"/></g>`;
-    body=`<ellipse cx="17" cy="46" rx="7" ry="13" transform="rotate(28 17 46)" fill="#f7d7c4"/>
-    <ellipse cx="83" cy="46" rx="7" ry="13" transform="rotate(-28 83 46)" fill="#f7d7c4"/>
-    <ellipse cx="18" cy="47" rx="3.4" ry="8" transform="rotate(28 18 47)" fill="#f6b8c1"/>
-    <ellipse cx="82" cy="47" rx="3.4" ry="8" transform="rotate(-28 82 47)" fill="#f6b8c1"/>
+    /* v0.22: closer to the approved reference - a big cloud of
+       scalloped wool, long droopy ears, round cream face, rosy
+       cheeks and a small yellow bow (not the orange ribbon, which
+       swallowed the face at peek size). Basket stays in front. */
+    const wool=`<g fill="#fffaf0" stroke="#c3a276" stroke-width="2.8">
+      <circle cx="27" cy="35" r="14"/><circle cx="39" cy="24" r="15"/><circle cx="54" cy="21" r="15"/>
+      <circle cx="68" cy="27" r="14"/><circle cx="76" cy="41" r="12"/><circle cx="23" cy="50" r="12"/>
+      <circle cx="77" cy="56" r="11"/><circle cx="30" cy="66" r="11"/><circle cx="68" cy="68" r="11"/></g>
+      <path d="M31 34q5-6 11-3M52 27q6-5 12-1M25 52q6-3 10 1M66 55q6-3 10 1" fill="none" stroke="#e6d2ae" stroke-width="2.6" stroke-linecap="round"/>`;
+    body=`<ellipse cx="14" cy="47" rx="8" ry="17" transform="rotate(30 14 47)" fill="#e9bda4" stroke="#b98268" stroke-width="2.4"/>
+    <ellipse cx="86" cy="47" rx="8" ry="17" transform="rotate(-30 86 47)" fill="#e9bda4" stroke="#b98268" stroke-width="2.4"/>
+    <ellipse cx="15" cy="49" rx="3.8" ry="11" transform="rotate(30 15 49)" fill="#f4a9b8"/>
+    <ellipse cx="85" cy="49" rx="3.8" ry="11" transform="rotate(-30 85 49)" fill="#f4a9b8"/>
     ${wool}
-    <ellipse cx="50" cy="50" rx="21" ry="22" fill="#ffe9d9"/>
-    <circle cx="41" cy="47" r="3.8" fill="${ink}"/><circle cx="59" cy="47" r="3.8" fill="${ink}"/>
-    <circle cx="42.1" cy="45.9" r="1.1" fill="#fff"/><circle cx="60.1" cy="45.9" r="1.1" fill="#fff"/>
-    <path d="M46 56q4 3 8 0M50 56v3q0 3-4 3M50 59q0 3 4 3" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>${cheeks}
-    ${ribbon(68,20,.9)}`;
+    <ellipse cx="50" cy="52" rx="21" ry="22" fill="#ffe8d4" stroke="#d9b28f" stroke-width="1.8"/>
+    <g fill="#fffaf0" stroke="#c3a276" stroke-width="2.5">
+      <circle cx="34" cy="36" r="8.5"/><circle cx="46" cy="31" r="9.5"/><circle cx="58" cy="31" r="9.5"/><circle cx="68" cy="37" r="8"/></g>
+    <ellipse cx="41" cy="50" rx="4" ry="5.2" fill="#3a2c24"/><ellipse cx="59" cy="50" rx="4" ry="5.2" fill="#3a2c24"/>
+    <circle cx="42.4" cy="48" r="1.5" fill="#fff"/><circle cx="60.4" cy="48" r="1.5" fill="#fff"/>
+    <circle cx="47.5" cy="58" r="1.1" fill="#b98268"/><circle cx="52.5" cy="58" r="1.1" fill="#b98268"/><path d="M45 61q2.5 2.6 5 0q2.5 2.6 5 0" fill="none" stroke="#8a5a48" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="31" cy="58" rx="5.6" ry="3.8" fill="#f6a8b8" opacity=".9"/><ellipse cx="69" cy="58" rx="5.6" ry="3.8" fill="#f6a8b8" opacity=".9"/>
+    <g transform="translate(70 22) rotate(12)">
+      <path d="M0 0L-12-7q-4 7 0 14zM0 0l12-7q4 7 0 14z" fill="#ffd94d" stroke="#d99a1f" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="0" cy="0" r="3.8" fill="#f6c445" stroke="#d99a1f" stroke-width="1.8"/></g>`;
   }else if(kind==="baby"){
-    /* Bonnet with scalloped lace edge and a small hair curl -
-       an original baby, no existing character. */
-    const lace=[18,30,42,54,66,78].map(x=>`<circle cx="${x}" cy="${x===18||x===78?44:x===30||x===66?30:23}" r="7.5"/>`).join("");
-    body=`<path d="M24 84c2-14 12-22 26-22s24 8 26 22z" fill="#ffd9e6"/>
-    <circle cx="50" cy="48" r="27" fill="#ffe3d3"/>
-    <g fill="#ffd9e6" stroke="#e89bb8" stroke-width="2.4">${lace}</g>
-    <path d="M50 30q2-8 9-8-1 6-6 8" fill="none" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/>
-    <circle cx="40" cy="48" r="4" fill="${ink}"/><circle cx="60" cy="48" r="4" fill="${ink}"/>
-    <circle cx="41.2" cy="46.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="46.8" r="1.2" fill="#fff"/>
-    <path d="M44 58q6 5 12 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>${cheeks}
-    <path d="M38 74q12 7 24 0l-3 8q-9 5-18 0z" fill="#ffd9e6" stroke="#e89bb8" stroke-width="2.4"/>
-    ${ribbon(76,34,.85)}`;
+    /* v0.22: closer to the approved reference - cream bonnet with
+       a pink scalloped lace edge and side flaps, brown hair curl,
+       big eyes, open smile, rosy cheeks and a dotted pink bib. */
+    const lace=[[20,52],[20,39],[27,28],[38,20],[50,17],[62,20],[73,28],[80,39],[80,52]]
+      .map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6.4"/>`).join("");
+    body=`<path d="M22 88c1-15 12-24 28-24s27 9 28 24z" fill="#ffd3e2" stroke="#e89bb8" stroke-width="2.2"/>
+    <path d="M17 66V44c0-19 14-31 33-31s33 12 33 31v22l-10-6-8 5-9-5-12 6-12-6-9 5-8-5z" fill="#fff7ee" stroke="#dfa0b4" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="50" cy="50" r="24" fill="#ffe4d1" stroke="#e0b49a" stroke-width="1.8"/>
+    <g fill="#fffaf2" stroke="#e3b3c4" stroke-width="1.9">${lace}</g>
+    <path d="M50 34q1-9 10-9 6 0 5 6-6-3-10 2-3 4-5 1z" fill="#9a6a44"/>
+    <path d="M35 44q4-3 8-1M57 43q4-2 8 1" fill="none" stroke="#9a6a44" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="40" cy="51" rx="4.2" ry="5.4" fill="#3a2c24"/><ellipse cx="60" cy="51" rx="4.2" ry="5.4" fill="#3a2c24"/>
+    <circle cx="41.5" cy="49" r="1.6" fill="#fff"/><circle cx="61.5" cy="49" r="1.6" fill="#fff"/>
+    <path d="M43 61q7 7 14 0q-1 8-7 8t-7-8z" fill="#8a4a42"/>
+    <ellipse cx="50" cy="67" rx="3.6" ry="2.2" fill="#f6a8b8"/>
+    <ellipse cx="31" cy="59" rx="5.8" ry="4" fill="#f6a8b8" opacity=".92"/><ellipse cx="69" cy="59" rx="5.8" ry="4" fill="#f6a8b8" opacity=".92"/>
+    <path d="M34 76q16 10 32 0l-4 12q-12 7-24 0z" fill="#ffe3ee" stroke="#e89bb8" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="43" cy="82" r="1.8" fill="#fff"/><circle cx="55" cy="84" r="1.8" fill="#fff"/><circle cx="50" cy="79" r="1.6" fill="#fff"/>
+    <g transform="translate(81 42)">
+      <path d="M0 0l10-6q3 6 0 12zM0 0l3 12-7 3z" fill="#f6a8c1" stroke="#df7fa2" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="0" cy="0" r="3.4" fill="#ffd3e2" stroke="#df7fa2" stroke-width="1.6"/></g>`;
   }else{ /* chick (default) */
     body=`<ellipse cx="20" cy="58" rx="9" ry="15" transform="rotate(24 20 58)" fill="${color}"/>
     <ellipse cx="80" cy="58" rx="9" ry="15" transform="rotate(-24 80 58)" fill="${color}"/>
@@ -253,24 +270,48 @@ function peekingCharacterSvg(kind,color,genre){
     <path d="M36 52h28l-5 8-4.5-5L50 60l-4.5-5L41 60z" fill="#fff"/>${cheeks}${ribbon}`;
   }else if(kind==="sheep"){
     torsoFill="#fffaf0"; handFill="#c9a186";
-    const wool=`<g fill="${color}" stroke="#c9b18c" stroke-width="2.6">
-      <circle cx="29" cy="30" r="12"/><circle cx="43" cy="21" r="13"/><circle cx="57" cy="21" r="13"/>
-      <circle cx="71" cy="30" r="12"/><circle cx="25" cy="45" r="10"/><circle cx="75" cy="45" r="10"/></g>`;
-    head=`<ellipse cx="18" cy="42" rx="6.5" ry="12" transform="rotate(28 18 42)" fill="#f7d7c4"/>
-    <ellipse cx="82" cy="42" rx="6.5" ry="12" transform="rotate(-28 82 42)" fill="#f7d7c4"/>
-    <ellipse cx="19" cy="43" rx="3" ry="7.5" transform="rotate(28 19 43)" fill="#f6b8c1"/>
-    <ellipse cx="81" cy="43" rx="3" ry="7.5" transform="rotate(-28 81 43)" fill="#f6b8c1"/>
+    /* v0.22: cloud wool + long droopy ears + yellow bow, drawn
+       bold enough to read at the 58px peek size. */
+    const wool=`<g fill="#fffaf0" stroke="#c3a276" stroke-width="2.8">
+      <circle cx="28" cy="32" r="13"/><circle cx="40" cy="22" r="14"/><circle cx="55" cy="20" r="14"/>
+      <circle cx="68" cy="26" r="13"/><circle cx="75" cy="39" r="11"/><circle cx="24" cy="47" r="11"/>
+      <circle cx="76" cy="52" r="10"/></g>
+      <path d="M32 31q5-5 10-3M53 25q6-4 11-1" fill="none" stroke="#e6d2ae" stroke-width="2.5" stroke-linecap="round"/>`;
+    head=`<ellipse cx="15" cy="44" rx="7.5" ry="16" transform="rotate(30 15 44)" fill="#e9bda4" stroke="#b98268" stroke-width="2.3"/>
+    <ellipse cx="85" cy="44" rx="7.5" ry="16" transform="rotate(-30 85 44)" fill="#e9bda4" stroke="#b98268" stroke-width="2.3"/>
+    <ellipse cx="16" cy="46" rx="3.5" ry="10" transform="rotate(30 16 46)" fill="#f4a9b8"/>
+    <ellipse cx="84" cy="46" rx="3.5" ry="10" transform="rotate(-30 84 46)" fill="#f4a9b8"/>
     ${wool}
-    <ellipse cx="50" cy="46" rx="20" ry="21" fill="#ffe9d9"/>${eyes}
-    <path d="M46 52q4 3 8 0M50 52v3q0 3-4 3M50 55q0 3 4 3" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>${cheeks}
-    <g transform="translate(67 17)"><path d="M0 0L-10-5q-3 5 0 10zM0 0l10-5q3 5 0 10z" fill="#ef7d1a"/><circle cx="0" cy="0" r="3.2" fill="#f6a83b"/></g>`;
+    <ellipse cx="50" cy="49" rx="20" ry="21" fill="#ffe8d4" stroke="#d9b28f" stroke-width="1.7"/>
+    <g fill="#fffaf0" stroke="#c3a276" stroke-width="2.4">
+      <circle cx="35" cy="34" r="8"/><circle cx="46" cy="29" r="9"/><circle cx="58" cy="29" r="9"/><circle cx="67" cy="35" r="7.5"/></g>
+    <ellipse cx="41" cy="47" rx="3.9" ry="5" fill="#3a2c24"/><ellipse cx="59" cy="47" rx="3.9" ry="5" fill="#3a2c24"/>
+    <circle cx="42.4" cy="45" r="1.5" fill="#fff"/><circle cx="60.4" cy="45" r="1.5" fill="#fff"/>
+    <circle cx="47.5" cy="55" r="1.1" fill="#b98268"/><circle cx="52.5" cy="55" r="1.1" fill="#b98268"/><path d="M45 58q2.5 2.6 5 0q2.5 2.6 5 0" fill="none" stroke="#8a5a48" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="32" cy="55" rx="5.4" ry="3.7" fill="#f6a8b8" opacity=".92"/><ellipse cx="68" cy="55" rx="5.4" ry="3.7" fill="#f6a8b8" opacity=".92"/>
+    <g transform="translate(69 20) rotate(12)">
+      <path d="M0 0L-11-6.5q-4 6.5 0 13zM0 0l11-6.5q4 6.5 0 13z" fill="#ffd94d" stroke="#d99a1f" stroke-width="1.9" stroke-linejoin="round"/>
+      <circle cx="0" cy="0" r="3.6" fill="#f6c445" stroke="#d99a1f" stroke-width="1.7"/></g>`;
   }else if(kind==="baby"){
-    torsoFill="#ffd9e6";
-    const lace=[20,31,42,53,64,75].map(x=>`<circle cx="${x}" cy="${x===20||x===75?40:x===31||x===64?27:21}" r="7"/>`).join("");
-    head=`<circle cx="50" cy="44" r="26" fill="#ffe3d3"/>
-    <g fill="#ffd9e6" stroke="#e89bb8" stroke-width="2.4">${lace}</g>
-    <path d="M50 27q2-7 8-7-1 5-5 7" fill="none" stroke="#8a5a3b" stroke-width="3.2" stroke-linecap="round"/>${eyes}${mouth}${cheeks}
-    <g transform="translate(75 31)"><path d="M0 0L-10-5q-3 5 0 10zM0 0l10-5q3 5 0 10z" fill="#ef7d1a"/><circle cx="0" cy="0" r="3.2" fill="#f6a83b"/></g>`;
+    torsoFill="#ffd3e2";
+    /* v0.22: cream bonnet, pink lace scallops, curl, bib collar. */
+    const lace=[[21,49],[21,37],[28,27],[39,19],[50,16],[61,19],[72,27],[79,37],[79,49]]
+      .map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6"/>`).join("");
+    head=`<path d="M18 63V42c0-18 13-30 32-30s32 12 32 30v21l-9-5-8 5-9-5-12 5-12-5-9 5-8-5z" fill="#fff7ee" stroke="#dfa0b4" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="50" cy="47" r="23" fill="#ffe4d1" stroke="#e0b49a" stroke-width="1.7"/>
+    <g fill="#fffaf2" stroke="#e3b3c4" stroke-width="1.8">${lace}</g>
+    <path d="M50 32q1-8 9-8 6 0 5 5-5-2-9 2-3 4-5 1z" fill="#9a6a44"/>
+    <path d="M36 42q3.5-2.6 7-1M57 41q3.5-1.6 7 1" fill="none" stroke="#9a6a44" stroke-width="2.1" stroke-linecap="round"/>
+    <ellipse cx="41" cy="48" rx="4" ry="5.2" fill="#3a2c24"/><ellipse cx="59" cy="48" rx="4" ry="5.2" fill="#3a2c24"/>
+    <circle cx="42.4" cy="46" r="1.5" fill="#fff"/><circle cx="60.4" cy="46" r="1.5" fill="#fff"/>
+    <path d="M44 57q6 6 12 0q-1 7-6 7t-6-7z" fill="#8a4a42"/>
+    <ellipse cx="50" cy="62.4" rx="3.2" ry="2" fill="#f6a8b8"/>
+    <ellipse cx="33" cy="55" rx="5.4" ry="3.8" fill="#f6a8b8" opacity=".94"/><ellipse cx="67" cy="55" rx="5.4" ry="3.8" fill="#f6a8b8" opacity=".94"/>
+    <path d="M34 64q16 10 32 0l-2 8q-4 3-7 0q-3 4-7 1q-4 3-7-1q-3 3-7 0z" fill="#ffe3ee" stroke="#e89bb8" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="44" cy="68" r="1.5" fill="#fff"/><circle cx="55" cy="68" r="1.5" fill="#fff"/>
+    <g transform="translate(80 40)">
+      <path d="M0 0l9-5.5q3 5.5 0 11zM0 0l3 11-6.5 3z" fill="#f6a8c1" stroke="#df7fa2" stroke-width="1.7" stroke-linejoin="round"/>
+      <circle cx="0" cy="0" r="3.2" fill="#ffd3e2" stroke="#df7fa2" stroke-width="1.5"/></g>`;
   }else{ /* chick (default) */
     torsoFill="#ffd94d";
     head=`<ellipse cx="50" cy="42" rx="27" ry="28" fill="${color}"/>${eyes}
@@ -296,7 +337,9 @@ function peekingCharacterSvg(kind,color,genre){
   return `<svg viewBox="0 0 100 78" aria-hidden="true">
     <path d="M27 78c1-13 11-20 23-20s22 7 23 20z" fill="${torsoFill}"/>
     ${head}
-    ${props[pose.prop]||props.basket}
+    ${(kind==="sheep"||kind==="baby")
+      ? `<g transform="translate(14 3) scale(.8)">${props[pose.prop]||props.basket}</g>`
+      : (props[pose.prop]||props.basket)}
     <path d="M24 66q-6 4-6 10" fill="none" stroke="${handFill}" stroke-width="7" stroke-linecap="round"/>
     <path d="M76 66q6 4 6 10" fill="none" stroke="${handFill}" stroke-width="7" stroke-linecap="round"/>
     <ellipse cx="18" cy="76" rx="7" ry="5" fill="${handFill}" stroke="rgba(51,65,58,.25)"/>
@@ -1519,7 +1562,7 @@ function openSettings(){
     <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
       <p class="note">お買い物のリストや写真などの保存データは、この端末の中だけに保存され、外部へ送信・収集されることはありません。今後は、アンケートや「家族共有が欲しい」といったご意見の情報だけを収集する形にする場合がありますが、その場合もお買い物の内容や写真を収集することはありません。現在、「家族共有が欲しい」ボタンはこの端末の中にだけ記録され、送信はされません。</p>
     </div>
-    <p class="note">おつかいメモ バージョン0.21<br>お店タブと項目は、長押しして動かすことで順番を変更できます。<br>データはこの端末の中だけに保存されます。</p>`,null,"settings");
+    <p class="note">おつかいメモ バージョン0.22<br>お店タブと項目は、長押しして動かすことで順番を変更できます。<br>データはこの端末の中だけに保存されます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1646,7 +1689,7 @@ async function exportBackup(){
       await loadPhotos();
       photos=Object.fromEntries(photoCache.entries());
     }
-    const data={app:"otsukai-memo",version:21,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:22,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
