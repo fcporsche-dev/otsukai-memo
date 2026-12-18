@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.18 - data stays on this device only. */
+/* おつかいメモ v0.19 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1417,14 +1417,20 @@ function openEditItem(item){
   });
 }
 function openSettings(){
+  /* v0.19: skin picker grouped as シンプル / キャラ / 模様, and
+     every sentence on the settings screen is polite Japanese. */
+  const skinBtn=([key,sk])=>
+    `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${sk.page}">${sk.character?`<span class="skin-preview">${characterSvg(sk.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[sk.character]||"#9fd08a",key.length)}</span>`:""}${sk.label}</button>`;
+  const skinGroup=(label,keys)=>
+    `<div class="skin-group"><div class="skin-group-label">${label}</div><div class="skin-row">${keys.map(k=>skinBtn([k,SKINS[k]])).join("")}</div></div>`;
   openSheet("設定・編集",`
     <div class="field">スキン
-      <div class="skin-row">${Object.entries(SKINS).map(([key,s])=>
-        `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${s.page}">${s.character?`<span class="skin-preview">${characterSvg(s.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[s.character]||"#9fd08a",key.length)}</span>`:""}${s.label}</button>`).join("")}
-      </div>
+      ${skinGroup("シンプル",["green","sakura","sky","yellow"])}
+      ${skinGroup("キャラ",["chick","monster","robot","ghost"])}
+      ${skinGroup("模様",["polka","wagara","check"])}
     </div>
     <div class="field">お店
-      <button type="button" class="primary-btn" id="settingsAddStoreBtn">＋ お店を追加</button>
+      <button type="button" class="primary-btn" id="settingsAddStoreBtn">＋ お店を追加する</button>
       ${state.stores.filter(s=>s.id!=="undecided").map(s=>{
         const t=typeOf(s);
         return `<div class="store-manage-row" style="--type-bg:${t.bg}">
@@ -1435,24 +1441,27 @@ function openSettings(){
       }).join("")}
     </div>
     <div class="field">おすすめリスト
-      <p class="note">お店ごとに、おすすめ追加に出る品目を自分で作れるよ。いらないものは消せるよ。</p>
-      <button type="button" class="sub-btn" id="recManagerBtn">おすすめリストを作る・直す</button>
+      <p class="note">お店ごとに、おすすめ追加に表示される品目をご自身で作成できます。不要なものは削除できます。</p>
+      <button type="button" class="sub-btn" id="recManagerBtn">おすすめリストを作成・編集する</button>
     </div>
     <div class="field">家族共有
-      <p class="note">家族共有は準備中だよ。夫婦・家族で同じリストを見られるようにする予定だよ。</p>
-      <button type="button" class="sub-btn" id="familyShareInterestBtn">${state.settings.familyShareInterestAt?"家族共有が欲しいと記録したよ":"家族共有が欲しい"}</button>
-      <p class="note" id="familyShareNote">${state.settings.familyShareInterestAt?"ありがとう。この端末の中に記録したよ。":"押すと、この端末の中にだけ記録されるよ（まだ送信はされないよ）。"}</p>
+      <p class="note">家族共有は現在準備中です。ご夫婦・ご家族で同じリストをご覧いただけるようにする予定です。</p>
+      <button type="button" class="sub-btn" id="familyShareInterestBtn">${state.settings.familyShareInterestAt?"「家族共有が欲しい」と記録しました":"家族共有が欲しい"}</button>
+      <p class="note" id="familyShareNote">${state.settings.familyShareInterestAt?"ありがとうございます。この端末の中に記録しました。":"押していただくと、この端末の中にだけ記録されます（まだ送信はされません）。"}</p>
     </div>
     <div class="field">バックアップ
-      <p class="note">お店・項目・履歴・設定と写真を、1つのファイルに書き出せるよ。機種変更や、データが消えたときの復元に使えるよ。</p>
+      <p class="note">お店・項目・履歴・設定と写真を、1つのファイルに書き出すことができます。機種変更の際や、データが消えてしまった際の復元にお使いいただけます。</p>
       <div class="backup-actions">
         <button type="button" class="sub-btn" id="exportBackupBtn">バックアップを書き出す</button>
         <button type="button" class="sub-btn" id="importBackupBtn">バックアップから戻す</button>
       </div>
-      <p class="note backup-note">ファイル名は <span class="backup-filename">otsukai-memo-backup-YYYY-MM-DD.json</span>（日付入り）だよ。Androidでダウンロードになったときは、通常は「ダウンロード」フォルダに入るよ。共有画面が出たときは、そのとき選んだ保存先（ファイルアプリやドライブなど）に入るよ。iPhoneでは共有画面で「ファイルに保存」を選ぶと、「ファイル」アプリの中に入るよ。戻すときは「バックアップから戻す」でこのファイルを選んでね。</p>
+      <p class="note backup-note">ファイル名は <span class="backup-filename">otsukai-memo-backup-YYYY-MM-DD.json</span>（日付入り）です。Androidでダウンロードになった場合は、通常は「ダウンロード」フォルダに入ります。共有画面が表示された場合は、そのときにお選びいただいた保存先（ファイルアプリやドライブなど）に入ります。iPhoneでは、共有画面で「ファイルに保存」をお選びいただくと、「ファイル」アプリの中に入ります。戻すときは「バックアップから戻す」でこのファイルをお選びください。</p>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.18<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`,null,"settings");
+    <div class="field">データの取り扱いについて
+      <p class="note">お買い物のリストや写真などの保存データは、この端末の中だけに保存され、外部へ送信・収集されることはありません。そのため、データの収集によるセキュリティ上の心配はありません。今後は、アンケートや「家族共有が欲しい」といったご意見の情報だけを収集する形にする場合がありますが、その場合もお買い物の内容や写真を収集することはありません。現在、「家族共有が欲しい」ボタンはこの端末の中にだけ記録され、送信はされません。</p>
+    </div>
+    <p class="note">おつかいメモ バージョン0.19<br>お店タブと項目は、長押しして動かすことで順番を変更できます。<br>データはこの端末の中だけに保存されます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1460,10 +1469,10 @@ function openSettings(){
       save();
     }
     const btn=$("familyShareInterestBtn");
-    if(btn) btn.textContent="家族共有が欲しいと記録したよ";
+    if(btn) btn.textContent="「家族共有が欲しい」と記録しました";
     const note=$("familyShareNote");
-    if(note) note.textContent="ありがとう。この端末の中に記録したよ。";
-    showToast("ありがとう。記録したよ");
+    if(note) note.textContent="ありがとうございます。この端末の中に記録しました。";
+    showToast("ありがとうございます。記録しました");
   });
   $("exportBackupBtn").addEventListener("click",exportBackup);
   $("importBackupBtn").addEventListener("click",()=>$("importBackupInput").click());
@@ -1485,14 +1494,14 @@ function openSettings(){
   document.querySelectorAll("[data-delete-store]").forEach(btn=>{
     btn.addEventListener("click",()=>{
       const store=storeById(btn.dataset.deleteStore);
-      if(!confirm(store.name+"を削除する？項目は未定へ移るよ。")) return;
+      if(!confirm(store.name+"を削除しますか？項目は「未定」へ移動します。")) return;
       for(const item of state.items) if(item.storeId===store.id) item.storeId="undecided";
       state.favorites=state.favorites.filter(f=>f.storeId!==store.id);
       state.stores=state.stores.filter(s=>s.id!==store.id);
       if(state.settings.selectedStoreId===store.id) state.settings.selectedStoreId="undecided";
       if(manualStoreId===store.id) manualStoreId="undecided";
       if(recDestId===store.id) recDestId="undecided";
-      closeSheet(); render(); showToast(store.name+"を削除したよ");
+      closeSheet(); render(); showToast(store.name+"を削除しました");
     });
   });
 }
@@ -1579,7 +1588,7 @@ async function exportBackup(){
       await loadPhotos();
       photos=Object.fromEntries(photoCache.entries());
     }
-    const data={app:"otsukai-memo",version:18,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:19,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
