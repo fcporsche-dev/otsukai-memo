@@ -1229,3 +1229,108 @@ body.character-skin .tabs-wrap{margin-top:42px}
   width:52px;height:6px;border-radius:999px;background:#c3d2c6;display:block;
 }
 .sheet.swipe-dragging{transition:none;animation:none}
+
+/* ===== v0.17 fixes ===== */
+/* Pattern skins: clearly visible pattern on the background surfaces,
+   item rows stay near-white so text remains readable. Pattern
+   variables are shared by the page and the settings preview button. */
+body[data-skin="polka"],.skin-btn[data-skin="polka"]{
+  --pattern-bg:#fdf6e3;
+  --pattern-size:104px 104px;
+  --pattern-img:
+    radial-gradient(circle at 30px 30px,rgba(43,147,72,.88) 26px,transparent 27px),
+    radial-gradient(circle at 80px 76px,rgba(239,125,26,.88) 20px,transparent 21px),
+    radial-gradient(circle at 76px 16px,rgba(242,167,27,.6) 12px,transparent 13px);
+  --pattern-img-soft:
+    radial-gradient(circle at 30px 30px,rgba(43,147,72,.5) 26px,transparent 27px),
+    radial-gradient(circle at 80px 76px,rgba(239,125,26,.5) 20px,transparent 21px),
+    radial-gradient(circle at 76px 16px,rgba(242,167,27,.38) 12px,transparent 13px);
+}
+body[data-skin="wagara"],.skin-btn[data-skin="wagara"]{
+  --pattern-bg:#e7f4e4;
+  --pattern-size:56px 28px;
+  --pattern-img:
+    radial-gradient(circle at 50% 112%,transparent 56%,rgba(20,92,51,.75) 57%,rgba(20,92,51,.75) 65%,rgba(87,168,94,.55) 66%,rgba(87,168,94,.55) 77%,transparent 78%),
+    radial-gradient(circle at 50% 112%,transparent 56%,rgba(20,92,51,.75) 57%,rgba(20,92,51,.75) 65%,rgba(87,168,94,.55) 66%,rgba(87,168,94,.55) 77%,transparent 78%);
+  --pattern-img-soft:
+    radial-gradient(circle at 50% 112%,transparent 56%,rgba(20,92,51,.45) 57%,rgba(20,92,51,.45) 65%,rgba(87,168,94,.34) 66%,rgba(87,168,94,.34) 77%,transparent 78%),
+    radial-gradient(circle at 50% 112%,transparent 56%,rgba(20,92,51,.45) 57%,rgba(20,92,51,.45) 65%,rgba(87,168,94,.34) 66%,rgba(87,168,94,.34) 77%,transparent 78%);
+}
+body[data-skin="check"],.skin-btn[data-skin="check"]{
+  --pattern-bg:#fff7f7;
+  --pattern-size:auto;
+  --pattern-img:
+    repeating-linear-gradient(0deg,rgba(214,69,65,.45) 0 22px,transparent 22px 44px),
+    repeating-linear-gradient(90deg,rgba(214,69,65,.45) 0 22px,transparent 22px 44px);
+  --pattern-img-soft:
+    repeating-linear-gradient(0deg,rgba(214,69,65,.28) 0 22px,transparent 22px 44px),
+    repeating-linear-gradient(90deg,rgba(214,69,65,.28) 0 22px,transparent 22px 44px);
+}
+body.pattern-skin{
+  background-color:var(--pattern-bg);
+  background-image:var(--pattern-img);
+  background-size:var(--pattern-size);
+  background-position:0 0,28px 14px;
+}
+body.pattern-skin .panel{
+  background-color:var(--panel);
+  background-image:var(--pattern-img-soft);
+  background-size:var(--pattern-size);
+  background-position:0 0,28px 14px;
+}
+body.pattern-skin .item-row{
+  background:rgba(255,255,255,.97);
+  box-shadow:0 1px 4px rgba(51,65,58,.14);
+}
+.skin-btn[data-skin="polka"],.skin-btn[data-skin="wagara"],.skin-btn[data-skin="check"]{
+  background-color:var(--pattern-bg);
+  background-image:var(--pattern-img);
+  background-size:52px 52px;
+  background-position:0 0,14px 7px;
+  color:var(--ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.9),0 -1px 0 rgba(255,255,255,.9),1px 0 0 rgba(255,255,255,.9),-1px 0 0 rgba(255,255,255,.9);
+}
+.skin-btn[data-skin="check"]{background-size:auto}
+
+/* Deadline cancel button beside the date field (add + edit). */
+.deadline-row{display:flex;gap:6px;align-items:stretch;min-width:0}
+.deadline-row .deadline-input,.deadline-row input[type="date"]{flex:1;min-width:0}
+.deadline-clear{
+  flex:0 0 auto;border:1px solid var(--line);border-radius:11px;
+  background:#fff;color:#b03030;font-weight:800;font-size:12.5px;
+  padding:0 10px;min-height:40px;white-space:nowrap;
+}
+.deadline-clear[hidden]{display:none}
+.sheet .deadline-row input[type="date"]{
+  border:1px solid var(--line);border-radius:12px;padding:12px;
+  font-size:16px;color:var(--ink);background:#fff;
+}
+.sheet .deadline-clear{min-height:48px}
+
+/* Add sheet: a little lower with more breathing room - the top no
+   longer reaches almost to the screen top, and the inside spacing
+   is roomier. Still frontmost and above the keyboard. */
+.add-drawer{
+  gap:16px;padding:16px 14px 78px;
+  max-height:calc(100dvh - 176px);
+}
+.add-drawer-section{gap:10px}
+.add-drawer-recommendations{padding-top:14px}
+body.keyboard-open .add-drawer{
+  max-height:calc(100dvh - var(--kb) - 84px);
+}
+@media (max-height:620px){
+  .add-drawer{max-height:calc(100dvh - 156px)}
+  body.keyboard-open .add-drawer{max-height:calc(100dvh - var(--kb) - 72px)}
+}
+
+/* While a sheet (settings/history/edit) is open, the round + button
+   hides instead of covering sheet buttons such as delete. */
+body.sheet-open .add-item-fab{visibility:hidden;pointer-events:none}
+/* Pattern skins: pale backing behind the header so the logo and
+   remaining count stay readable over strong dots/pattern/check. */
+body.pattern-skin .topbar{
+  background:rgba(255,255,255,.82);
+  border-radius:14px;
+  padding-left:8px;padding-right:8px;
+}

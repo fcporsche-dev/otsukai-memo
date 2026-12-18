@@ -124,10 +124,13 @@
             <span class="manual-sub-label">追加先</span>
             <button id="manualStoreBtn" class="store-selector" type="button"></button>
           </div>
-          <label class="manual-sub-field deadline-label">
+          <div class="manual-sub-field deadline-label">
             <span class="manual-sub-label">期限</span>
-            <input id="manualDeadline" class="deadline-input" type="date" aria-label="期限（任意）">
-          </label>
+            <span class="deadline-row">
+              <input id="manualDeadline" class="deadline-input" type="date" aria-label="期限（任意）">
+              <button id="manualDeadlineClear" class="deadline-clear" type="button" aria-label="期限を取り消す" hidden>取り消し</button>
+            </span>
+          </div>
         </div>
         <button class="add-btn" type="submit">＋追加</button>
       </form>

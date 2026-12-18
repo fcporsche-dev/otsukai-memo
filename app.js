@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.16 - data stays on this device only. */
+/* おつかいメモ v0.17 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -100,6 +100,13 @@ const SKINS = {
   robot:{label:"ロボット",page:"#dbeafe",panel:"#93bcf5",character:"robot",accent:"#1d4ed8",button:"#2563eb",buttonDark:"#1e40af"},
   ghost:{label:"おばけ",page:"#e5dbff",panel:"#bda6f2",character:"ghost",accent:"#6d28d9",button:"#7c3aed",buttonDark:"#5520a8"},
   chick:{label:"ひよこ",page:"#fff3bf",panel:"#ffd43b",character:"chick",accent:"#e8590c",button:"#f59f00",buttonDark:"#c76a00"},
+  /* v0.17: pattern skins (no character, like the solid skins, so no
+     peeking character and the tab position stays normal). The
+     pattern itself is drawn in styles.css from body[data-skin];
+     page/panel here only tint buttons and the settings preview. */
+  polka:{label:"水玉",page:"#fdf6e3",panel:"#f3e5bd",pattern:true,accent:"#e8590c",button:"#2b9348",buttonDark:"#1b6b34"},
+  wagara:{label:"和柄",page:"#e3f2e4",panel:"#b7dfba",pattern:true,accent:"#e8590c",button:"#1e7a46",buttonDark:"#145c33"},
+  check:{label:"チェック",page:"#fff1f1",panel:"#f6caca",pattern:true,accent:"#d64541",button:"#d64541",buttonDark:"#b03030"},
 };
 function characterSvg(kind,color,seed=0){
   /* v0.10: every character shares the same pose - holding a shopping
@@ -506,6 +513,9 @@ function render(){
      peeking character clears the header text. Solid skins keep the
      exact v0.14 tab position. */
   document.body.classList.toggle("character-skin",!!skin.character);
+  /* v0.17: pattern skins draw their pattern from body[data-skin]. */
+  document.body.classList.toggle("pattern-skin",!!skin.pattern);
+  document.body.dataset.skin=state.settings.skin;
   const rootStyle=document.documentElement.style;
   rootStyle.setProperty("--page",skin.page);
   rootStyle.setProperty("--skin-panel",skin.panel||skin.page);
@@ -744,7 +754,50 @@ let suppressItemClickUntil=0;
 function wireItemDrag(row,item){
   let pointerId=null,startX=0,startY=0,longTimer=null,dragging=false;
   let originIndex=0,targetIndex=0,rowHeight=0,centers=[],siblings=[];
-  let scrollAdjust=0;
+  let scrollAdjust=0,lastClientY=0,autoScrollRaf=null;
+  /* v0.17: large drags bugged out. Two causes: (1) the auto-scroll
+     compensation had the wrong sign, so once the list scrolled the
+     row jumped away from the finger and the target index went
+     wrong; (2) auto-scroll only ran on pointermove, so holding the
+     finger still at the edge never scrolled and a long list could
+     not be traversed smoothly. Now a rAF loop auto-scrolls while
+     the finger is near an edge (speed grows toward the edge) and
+     repositions the row every frame. */
+  const stopAutoScroll=()=>{ if(autoScrollRaf){cancelAnimationFrame(autoScrollRaf);autoScrollRaf=null;} };
+  const applyDragPosition=()=>{
+    const dy=(lastClientY-startY)+scrollAdjust;
+    row.style.transform=`translateY(${dy}px) scale(1.02)`;
+    const center=centers[originIndex]+dy;
+    targetIndex=centers.filter((c,i)=>i!==originIndex && c<center).length;
+    siblings.forEach((el,i)=>{
+      if(el===row) return;
+      let shift=0;
+      if(originIndex<targetIndex && i>originIndex && i<=targetIndex) shift=-rowHeight;
+      else if(originIndex>targetIndex && i<originIndex && i>=targetIndex) shift=rowHeight;
+      el.style.transform=shift?`translateY(${shift}px)`:"";
+    });
+  };
+  const autoScrollStep=()=>{
+    autoScrollRaf=null;
+    if(!dragging) return;
+    const list=$("itemList");
+    const listRect=list.getBoundingClientRect();
+    const edge=52;
+    let delta=0;
+    if(lastClientY<listRect.top+edge && list.scrollTop>0)
+      delta=-Math.ceil((listRect.top+edge-lastClientY)/edge*14);
+    else if(lastClientY>listRect.bottom-edge)
+      delta=Math.ceil((lastClientY-(listRect.bottom-edge))/edge*14);
+    if(delta){
+      const before=list.scrollTop;
+      list.scrollTop=Math.max(0,before+delta);
+      /* Content moved by (scrollTop-before); the row must move the
+         same extra amount to stay under the finger. */
+      scrollAdjust+=list.scrollTop-before;
+      if(list.scrollTop!==before) applyDragPosition();
+    }
+    autoScrollRaf=requestAnimationFrame(autoScrollStep);
+  };
   const cancelLong=()=>{ if(longTimer){clearTimeout(longTimer);longTimer=null;} };
   /* v0.10 fix: long-press lifted the row but it would not move. The
      browser took the vertical gesture over for list scrolling
@@ -759,7 +812,7 @@ function wireItemDrag(row,item){
   row.addEventListener("pointerdown",(e)=>{
     if(e.button!==undefined && e.button!==0) return;
     if(e.target.closest("button,input,select,textarea,a")) return;
-    pointerId=e.pointerId; startX=e.clientX; startY=e.clientY; dragging=false; scrollAdjust=0;
+    pointerId=e.pointerId; startX=e.clientX; startY=e.clientY; lastClientY=e.clientY; dragging=false; scrollAdjust=0;
     cancelLong();
     longTimer=setTimeout(()=>{
       const list=$("itemList");
@@ -773,6 +826,8 @@ function wireItemDrag(row,item){
       row.classList.add("item-dragging");
       try{ row.setPointerCapture(pointerId); }catch(err){}
       if(navigator.vibrate) navigator.vibrate(12);
+      stopAutoScroll();
+      autoScrollRaf=requestAnimationFrame(autoScrollStep);
     },450);
   });
   row.addEventListener("pointermove",(e)=>{
@@ -782,34 +837,15 @@ function wireItemDrag(row,item){
       return;
     }
     e.preventDefault();
-    const list=$("itemList");
-    const listRect=list.getBoundingClientRect();
-    if(e.clientY<listRect.top+44 && list.scrollTop>0){
-      const before=list.scrollTop;
-      list.scrollTop=Math.max(0,list.scrollTop-9);
-      scrollAdjust+=before-list.scrollTop;
-    }else if(e.clientY>listRect.bottom-44){
-      const before=list.scrollTop;
-      list.scrollTop=list.scrollTop+9;
-      scrollAdjust-=list.scrollTop-before;
-    }
-    const dy=(e.clientY-startY)+scrollAdjust;
-    row.style.transform=`translateY(${dy}px) scale(1.02)`;
-    const center=centers[originIndex]+dy;
-    targetIndex=centers.filter((c,i)=>i!==originIndex && c<center).length;
-    siblings.forEach((el,i)=>{
-      if(el===row) return;
-      let shift=0;
-      if(originIndex<targetIndex && i>originIndex && i<=targetIndex) shift=-rowHeight;
-      else if(originIndex>targetIndex && i<originIndex && i>=targetIndex) shift=rowHeight;
-      el.style.transform=shift?`translateY(${shift}px)`:"";
-    });
+    lastClientY=e.clientY;
+    applyDragPosition();
   });
   const finish=(e)=>{
     if(e.pointerId!==pointerId) return;
     cancelLong(); pointerId=null;
     if(!dragging) return;
     dragging=false;
+    stopAutoScroll();
     suppressItemClickUntil=Date.now()+600;
     row.classList.remove("item-dragging");
     for(const el of siblings) el.style.transform="";
@@ -826,8 +862,21 @@ function wireItemDrag(row,item){
     }
     render();
   };
+  /* v0.17: if the browser cancels the pointer mid-drag, put
+     everything back instead of applying a half-finished move. */
+  const cancelDrag=(e)=>{
+    if(e.pointerId!==pointerId) return;
+    cancelLong(); pointerId=null;
+    if(!dragging) return;
+    dragging=false;
+    stopAutoScroll();
+    suppressItemClickUntil=Date.now()+600;
+    row.classList.remove("item-dragging");
+    for(const el of siblings) el.style.transform="";
+    render();
+  };
   row.addEventListener("pointerup",finish);
-  row.addEventListener("pointercancel",finish);
+  row.addEventListener("pointercancel",cancelDrag);
 }
 function basketChipsEl(basket){
   const chips=document.createElement("div");
@@ -983,7 +1032,11 @@ function renderRecommendations(){
     chip.innerHTML=`<span class="mark ${rec.kind==="past"?"history":""}">${rec.kind==="fav"?"★":"◷"}</span>${esc(rec.name)}${storeName}`;
     chip.addEventListener("click",()=>{
       state.settings.lastAddMethod="recommendation";
-      addItem(rec.name,destId);
+      /* v0.17: a deadline set in the add sheet applies to items
+         added from favorites/recommendations too (it was ignored),
+         and is then cleared so the next item starts without one. */
+      addItem(rec.name,destId,1,$("manualDeadline").value);
+      $("manualDeadline").value=""; syncDeadlineClear();
       lastAddedDestId=destId;
       showToast(rec.name+"を"+storeById(destId).name+"に追加したよ");
       /* v0.12: switch to the destination tab immediately, while the
@@ -1231,12 +1284,17 @@ function openSheet(title,html,onClose=null,kind=""){
   $("sheetTitle").textContent=title;
   $("sheetBody").innerHTML=html;
   $("sheetBackdrop").hidden=false;
+  /* v0.17: hide the round + button while a sheet is open - it sat
+     in front of the settings sheet and covered part of the delete
+     buttons (v0.14 made it frontmost for the add sheet). */
+  document.body.classList.add("sheet-open");
   $("sheet").dataset.kind=kind;
   $("sheet").style.transform=""; $("sheet").style.opacity="";
   sheetOnClose=onClose;
 }
 function closeSheet(){
   $("sheetBackdrop").hidden=true;
+  document.body.classList.remove("sheet-open");
   $("sheet").style.transform=""; $("sheet").style.opacity="";
   $("sheetBody").innerHTML="";
   const cb=sheetOnClose; sheetOnClose=null;
@@ -1311,7 +1369,12 @@ function openEditItem(item){
         `<option value="${s.id}" ${s.id===item.storeId?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
     </label>
     <label class="field">個数<input id="editQty" type="number" min="1" max="99" value="${item.qty}"></label>
-    <label class="field">期限（任意）<input id="editDeadline" type="date" value="${esc(item.deadline||"")}"></label>
+    <div class="field">期限（任意）
+      <span class="deadline-row">
+        <input id="editDeadline" type="date" value="${esc(item.deadline||"")}">
+        <button type="button" class="deadline-clear" id="editDeadlineClear" aria-label="期限を取り消す" ${item.deadline?"":"hidden"}>取り消し</button>
+      </span>
+    </div>
     <div class="field">写真
       ${hasPhoto?`<img id="editPhotoPreview" class="edit-photo-preview" alt="${esc(item.name)}の写真">`:`<p class="note">写真はまだ登録されていないよ。店員さんに見せたいときに便利だよ。</p>`}
       <div class="edit-photo-actions">
@@ -1328,6 +1391,17 @@ function openEditItem(item){
       if(img && dataUrl) img.src=dataUrl; else if(img) img.remove();
     })();
   }
+  /* v0.17: clear a mistaken deadline in the edit sheet too. */
+  const syncEditDeadlineClear=()=>{
+    const btn=$("editDeadlineClear");
+    if(btn) btn.hidden=!$("editDeadline").value;
+  };
+  $("editDeadline").addEventListener("change",syncEditDeadlineClear);
+  $("editDeadline").addEventListener("input",syncEditDeadlineClear);
+  $("editDeadlineClear").addEventListener("click",()=>{
+    $("editDeadline").value=""; syncEditDeadlineClear();
+    showToast("期限を取り消したよ");
+  });
   $("editPhotoBtn").addEventListener("click",()=>{
     photoTargetItemId=item.id; $("photoInput").click();
   });
@@ -1385,7 +1459,7 @@ function openSettings(){
       </div>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.16<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`,null,"settings");
+    <p class="note">おつかいメモ バージョン0.17<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1406,7 +1480,10 @@ function openSettings(){
   });
   const addStoreInSettings=$("settingsAddStoreBtn");
   if(addStoreInSettings) addStoreInSettings.addEventListener("click",()=>openAddStore(true));
-  document.querySelectorAll("[data-skin]").forEach(btn=>{
+  /* v0.17: scope to the buttons - body also carries data-skin now
+     (pattern drawing), and an unscoped selector wired the whole
+     page body as a skin button that reopened settings on any tap. */
+  document.querySelectorAll(".skin-btn[data-skin]").forEach(btn=>{
     btn.addEventListener("click",()=>{state.settings.skin=btn.dataset.skin;render();openSettings();});
   });
   document.querySelectorAll("[data-rename]").forEach(btn=>{
@@ -1509,7 +1586,7 @@ async function exportBackup(){
       await loadPhotos();
       photos=Object.fromEntries(photoCache.entries());
     }
-    const data={app:"otsukai-memo",version:16,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:17,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
@@ -1719,13 +1796,26 @@ $("manualForm").addEventListener("submit",(e)=>{
   addItem(name,destId,manualQty,$("manualDeadline").value);
   lastAddedDestId=destId;
   input.value=""; manualQty=1; $("manualQtyNum").textContent="1";
-  $("manualDeadline").value="";
+  $("manualDeadline").value=""; syncDeadlineClear();
   showToast(name+"を"+storeById(destId).name+"に追加したよ");
   /* v0.12: switch to the destination tab immediately; the sheet
-     stays open. v0.13: hide the keyboard after adding (blur), so the
-     list and recommendations are visible again. */
+     stays open. v0.17: keep the cursor in the input after adding
+     (reversing v0.13's keyboard-hide) so items can be typed one
+     after another without tapping the field again. */
   if(destId!==state.settings.selectedStoreId) selectStore(destId);
-  input.blur();
+  try{ input.focus({preventScroll:true}); }catch(e){ input.focus(); }
+});
+/* v0.17: deadline cancel button - shown only while a deadline is
+   set, clears it so a mistaken date can be removed. */
+function syncDeadlineClear(){
+  const btn=$("manualDeadlineClear");
+  if(btn) btn.hidden=!$("manualDeadline").value;
+}
+$("manualDeadline").addEventListener("change",syncDeadlineClear);
+$("manualDeadline").addEventListener("input",syncDeadlineClear);
+$("manualDeadlineClear").addEventListener("click",()=>{
+  $("manualDeadline").value=""; syncDeadlineClear();
+  showToast("期限を取り消したよ");
 });
 $("undoBtn").addEventListener("click",()=>{
   if(!undoData) return;
@@ -1788,12 +1878,17 @@ function syncKeyboardInset(){
       if(drawer) drawer.scrollTop=0;
     }
   }else if(addDrawerOpen && lastKeyboardHeight>80){
+    /* v0.17: the sheet sat too high and felt cramped, so the pinned
+       position is lowered a little and the height cap leaves more
+       breathing room at the top. It still does not jump when the
+       keyboard hides (v0.16). */
     const pin=Math.min(lastKeyboardHeight, Math.max(80, window.innerHeight-240));
-    $("addDrawer").style.bottom=(pin+4)+"px";
-    /* Keep the keyboard-open height cap too, or the sheet grows
-       upward off the top of the screen once the keyboard hides. */
-    $("addDrawer").style.maxHeight="calc(100dvh - "+pin+"px - 20px)";
-    $("addItemFab").style.bottom=(pin+12)+"px";
+    const lowered=Math.max(66,pin-28);
+    $("addDrawer").style.bottom=(lowered+4)+"px";
+    /* Keep a height cap too, or the sheet grows upward off the top
+       of the screen once the keyboard hides. */
+    $("addDrawer").style.maxHeight="calc(100dvh - "+lowered+"px - 84px)";
+    $("addItemFab").style.bottom=(lowered+12)+"px";
   }
   positionPeekChar();
 }
