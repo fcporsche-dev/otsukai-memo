@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.17 - data stays on this device only. */
+/* おつかいメモ v0.18 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -104,8 +104,12 @@ const SKINS = {
      peeking character and the tab position stays normal). The
      pattern itself is drawn in styles.css from body[data-skin];
      page/panel here only tint buttons and the settings preview. */
-  polka:{label:"水玉",page:"#fdf6e3",panel:"#f3e5bd",pattern:true,accent:"#e8590c",button:"#2b9348",buttonDark:"#1b6b34"},
-  wagara:{label:"和柄",page:"#e3f2e4",panel:"#b7dfba",pattern:true,accent:"#e8590c",button:"#1e7a46",buttonDark:"#145c33"},
+  /* v0.18: polka recoloured to off-white with charcoal + coral
+     dots; wagara is now a colourful chiyogami pine + plum on
+     cream. Pattern stays on the outer background only - the tab
+     panel itself is plain solid again (styles.css). */
+  polka:{label:"水玉",page:"#fffdf7",panel:"#f3e9dc",pattern:true,accent:"#e4574d",button:"#3a3f44",buttonDark:"#26292d"},
+  wagara:{label:"和柄",page:"#fdf6e3",panel:"#f3e5bd",pattern:true,accent:"#d64541",button:"#1e7a46",buttonDark:"#145c33"},
   check:{label:"チェック",page:"#fff1f1",panel:"#f6caca",pattern:true,accent:"#d64541",button:"#d64541",buttonDark:"#b03030"},
 };
 function characterSvg(kind,color,seed=0){
@@ -298,21 +302,9 @@ function renderSkinDecor(){
   const peekMoved=!!lastPeekStoreId && lastPeekStoreId!==state.settings.selectedStoreId;
   lastPeekStoreId=state.settings.selectedStoreId;
   positionPeekChar(peekMoved);
-  /* Small companions peeking from the edges, varied angles. */
-  const spots=[
-    [-4,30,42,9],[95,34,44,-11],[-4,62,46,11],[94,66,44,-9],
-  ];
-  spots.forEach(([x,y,size,rot],i)=>{
-    const el=document.createElement("span");
-    el.className="skin-char";
-    el.style.left=x+"%"; el.style.top=y+"%";
-    el.style.width=size+"px"; el.style.height=size+"px";
-    el.style.setProperty("--char-rot",rot+"deg");
-    el.style.opacity=.38;
-    el.style.animationDelay=(i%4)*.9+"s";
-    el.innerHTML=characterSvg(skin.character,colors[i%colors.length],i);
-    wrap.appendChild(el);
-  });
+  /* v0.18: the small companion characters at the left/right edges
+     of the tab background were removed - only the peeking
+     character on the selected tab and the list silhouette stay. */
 }
 const SEED_FAVORITES = {
   "ハローズ":["卵","牛乳","食パン","納豆","玉ねぎ","ヨーグルト","バナナ"],
@@ -1372,7 +1364,7 @@ function openEditItem(item){
     <div class="field">期限（任意）
       <span class="deadline-row">
         <input id="editDeadline" type="date" value="${esc(item.deadline||"")}">
-        <button type="button" class="deadline-clear" id="editDeadlineClear" aria-label="期限を取り消す" ${item.deadline?"":"hidden"}>取り消し</button>
+        <button type="button" class="deadline-clear" id="editDeadlineClear" aria-label="期限を取り消す" title="期限を取り消す" ${item.deadline?"":"hidden"}>×</button>
       </span>
     </div>
     <div class="field">写真
@@ -1457,9 +1449,10 @@ function openSettings(){
         <button type="button" class="sub-btn" id="exportBackupBtn">バックアップを書き出す</button>
         <button type="button" class="sub-btn" id="importBackupBtn">バックアップから戻す</button>
       </div>
+      <p class="note backup-note">ファイル名は <span class="backup-filename">otsukai-memo-backup-YYYY-MM-DD.json</span>（日付入り）だよ。Androidでダウンロードになったときは、通常は「ダウンロード」フォルダに入るよ。共有画面が出たときは、そのとき選んだ保存先（ファイルアプリやドライブなど）に入るよ。iPhoneでは共有画面で「ファイルに保存」を選ぶと、「ファイル」アプリの中に入るよ。戻すときは「バックアップから戻す」でこのファイルを選んでね。</p>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <p class="note">おつかいメモ バージョン0.17<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`,null,"settings");
+    <p class="note">おつかいメモ バージョン0.18<br>お店タブと項目は長押しして動かすと順番を変えられるよ。<br>データはこの端末の中だけに保存されるよ。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1586,7 +1579,7 @@ async function exportBackup(){
       await loadPhotos();
       photos=Object.fromEntries(photoCache.entries());
     }
-    const data={app:"otsukai-memo",version:17,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:18,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
