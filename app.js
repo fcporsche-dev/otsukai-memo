@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.19 - data stays on this device only. */
+/* おつかいメモ v0.20 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1424,12 +1424,12 @@ function openSettings(){
   const skinGroup=(label,keys)=>
     `<div class="skin-group"><div class="skin-group-label">${label}</div><div class="skin-row">${keys.map(k=>skinBtn([k,SKINS[k]])).join("")}</div></div>`;
   openSheet("設定・編集",`
-    <div class="field">スキン
+    <div class="field settings-section"><span class="settings-heading">スキン</span>
       ${skinGroup("シンプル",["green","sakura","sky","yellow"])}
       ${skinGroup("キャラ",["chick","monster","robot","ghost"])}
       ${skinGroup("模様",["polka","wagara","check"])}
     </div>
-    <div class="field">お店
+    <div class="field settings-section"><span class="settings-heading">お店</span>
       <button type="button" class="primary-btn" id="settingsAddStoreBtn">＋ お店を追加する</button>
       ${state.stores.filter(s=>s.id!=="undecided").map(s=>{
         const t=typeOf(s);
@@ -1440,16 +1440,16 @@ function openSettings(){
         </div>`;
       }).join("")}
     </div>
-    <div class="field">おすすめリスト
+    <div class="field settings-section"><span class="settings-heading">おすすめリスト</span>
       <p class="note">お店ごとに、おすすめ追加に表示される品目をご自身で作成できます。不要なものは削除できます。</p>
       <button type="button" class="sub-btn" id="recManagerBtn">おすすめリストを作成・編集する</button>
     </div>
-    <div class="field">家族共有
+    <div class="field settings-section"><span class="settings-heading">家族共有</span>
       <p class="note">家族共有は現在準備中です。ご夫婦・ご家族で同じリストをご覧いただけるようにする予定です。</p>
       <button type="button" class="sub-btn" id="familyShareInterestBtn">${state.settings.familyShareInterestAt?"「家族共有が欲しい」と記録しました":"家族共有が欲しい"}</button>
       <p class="note" id="familyShareNote">${state.settings.familyShareInterestAt?"ありがとうございます。この端末の中に記録しました。":"押していただくと、この端末の中にだけ記録されます（まだ送信はされません）。"}</p>
     </div>
-    <div class="field">バックアップ
+    <div class="field settings-section"><span class="settings-heading">バックアップ</span>
       <p class="note">お店・項目・履歴・設定と写真を、1つのファイルに書き出すことができます。機種変更の際や、データが消えてしまった際の復元にお使いいただけます。</p>
       <div class="backup-actions">
         <button type="button" class="sub-btn" id="exportBackupBtn">バックアップを書き出す</button>
@@ -1458,10 +1458,10 @@ function openSettings(){
       <p class="note backup-note">ファイル名は <span class="backup-filename">otsukai-memo-backup-YYYY-MM-DD.json</span>（日付入り）です。Androidでダウンロードになった場合は、通常は「ダウンロード」フォルダに入ります。共有画面が表示された場合は、そのときにお選びいただいた保存先（ファイルアプリやドライブなど）に入ります。iPhoneでは、共有画面で「ファイルに保存」をお選びいただくと、「ファイル」アプリの中に入ります。戻すときは「バックアップから戻す」でこのファイルをお選びください。</p>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
-    <div class="field">データの取り扱いについて
-      <p class="note">お買い物のリストや写真などの保存データは、この端末の中だけに保存され、外部へ送信・収集されることはありません。そのため、データの収集によるセキュリティ上の心配はありません。今後は、アンケートや「家族共有が欲しい」といったご意見の情報だけを収集する形にする場合がありますが、その場合もお買い物の内容や写真を収集することはありません。現在、「家族共有が欲しい」ボタンはこの端末の中にだけ記録され、送信はされません。</p>
+    <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
+      <p class="note">お買い物のリストや写真などの保存データは、この端末の中だけに保存され、外部へ送信・収集されることはありません。今後は、アンケートや「家族共有が欲しい」といったご意見の情報だけを収集する形にする場合がありますが、その場合もお買い物の内容や写真を収集することはありません。現在、「家族共有が欲しい」ボタンはこの端末の中にだけ記録され、送信はされません。</p>
     </div>
-    <p class="note">おつかいメモ バージョン0.19<br>お店タブと項目は、長押しして動かすことで順番を変更できます。<br>データはこの端末の中だけに保存されます。</p>`,null,"settings");
+    <p class="note">おつかいメモ バージョン0.20<br>お店タブと項目は、長押しして動かすことで順番を変更できます。<br>データはこの端末の中だけに保存されます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1588,7 +1588,7 @@ async function exportBackup(){
       await loadPhotos();
       photos=Object.fromEntries(photoCache.entries());
     }
-    const data={app:"otsukai-memo",version:19,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:20,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
