@@ -1,5 +1,5 @@
 "use strict";
-/* おつかいメモ v0.20 - data stays on this device only. */
+/* おつかいメモ v0.21 - data stays on this device only. */
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -100,6 +100,9 @@ const SKINS = {
   robot:{label:"ロボット",page:"#dbeafe",panel:"#93bcf5",character:"robot",accent:"#1d4ed8",button:"#2563eb",buttonDark:"#1e40af"},
   ghost:{label:"おばけ",page:"#e5dbff",panel:"#bda6f2",character:"ghost",accent:"#6d28d9",button:"#7c3aed",buttonDark:"#5520a8"},
   chick:{label:"ひよこ",page:"#fff3bf",panel:"#ffd43b",character:"chick",accent:"#e8590c",button:"#f59f00",buttonDark:"#c76a00"},
+  /* v0.21: sheep + baby character skins (original designs). */
+  sheep:{label:"ひつじ",page:"#e3f0fb",panel:"#b7d9f2",character:"sheep",accent:"#e8893a",button:"#4a90c9",buttonDark:"#2f6ea6"},
+  baby:{label:"あかちゃん",page:"#fff0e6",panel:"#ffd9c4",character:"baby",accent:"#e86a92",button:"#d95782",buttonDark:"#b53f68"},
   /* v0.17: pattern skins (no character, like the solid skins, so no
      peeking character and the tab position stays normal). The
      pattern itself is drawn in styles.css from body[data-skin];
@@ -111,6 +114,9 @@ const SKINS = {
   polka:{label:"水玉",page:"#fffdf7",panel:"#f3e9dc",pattern:true,accent:"#e4574d",button:"#3a3f44",buttonDark:"#26292d"},
   wagara:{label:"和柄",page:"#fdf6e3",panel:"#f3e5bd",pattern:true,accent:"#d64541",button:"#1e7a46",buttonDark:"#145c33"},
   check:{label:"チェック",page:"#fff1f1",panel:"#f6caca",pattern:true,accent:"#d64541",button:"#d64541",buttonDark:"#b03030"},
+  /* v0.21: star + small-flower pattern skins. */
+  star:{label:"星",page:"#eaf4ff",panel:"#cfe6ff",pattern:true,accent:"#e89b1c",button:"#4a90d9",buttonDark:"#2f6fb5"},
+  flower:{label:"小花",page:"#fff8ee",panel:"#ffe0ea",pattern:true,accent:"#e86a92",button:"#d95782",buttonDark:"#b53f68"},
 };
 function characterSvg(kind,color,seed=0){
   /* v0.10: every character shares the same pose - holding a shopping
@@ -158,6 +164,36 @@ function characterSvg(kind,color,seed=0){
     <circle cx="40" cy="43" r="3" fill="${ink}"/><circle cx="62" cy="43" r="3" fill="${ink}"/>
     <path d="M35 56h30l-6 9-4.5-5.5L50 65l-4.5-5.5L41 65z" fill="#fff"/>${cheeks}
     ${ribbon(50,19,.9)}`;
+  }else if(kind==="sheep"){
+    /* Fluffy wool made of overlapping circles, droopy ears, plain
+       face - an original sheep, no existing character. */
+    const wool=`<g fill="${color}" stroke="#c9b18c" stroke-width="2.6">
+      <circle cx="28" cy="34" r="13"/><circle cx="42" cy="24" r="14"/><circle cx="58" cy="24" r="14"/>
+      <circle cx="72" cy="34" r="13"/><circle cx="24" cy="50" r="11"/><circle cx="76" cy="50" r="11"/>
+      <circle cx="34" cy="66" r="10"/><circle cx="66" cy="66" r="10"/></g>`;
+    body=`<ellipse cx="17" cy="46" rx="7" ry="13" transform="rotate(28 17 46)" fill="#f7d7c4"/>
+    <ellipse cx="83" cy="46" rx="7" ry="13" transform="rotate(-28 83 46)" fill="#f7d7c4"/>
+    <ellipse cx="18" cy="47" rx="3.4" ry="8" transform="rotate(28 18 47)" fill="#f6b8c1"/>
+    <ellipse cx="82" cy="47" rx="3.4" ry="8" transform="rotate(-28 82 47)" fill="#f6b8c1"/>
+    ${wool}
+    <ellipse cx="50" cy="50" rx="21" ry="22" fill="#ffe9d9"/>
+    <circle cx="41" cy="47" r="3.8" fill="${ink}"/><circle cx="59" cy="47" r="3.8" fill="${ink}"/>
+    <circle cx="42.1" cy="45.9" r="1.1" fill="#fff"/><circle cx="60.1" cy="45.9" r="1.1" fill="#fff"/>
+    <path d="M46 56q4 3 8 0M50 56v3q0 3-4 3M50 59q0 3 4 3" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>${cheeks}
+    ${ribbon(68,20,.9)}`;
+  }else if(kind==="baby"){
+    /* Bonnet with scalloped lace edge and a small hair curl -
+       an original baby, no existing character. */
+    const lace=[18,30,42,54,66,78].map(x=>`<circle cx="${x}" cy="${x===18||x===78?44:x===30||x===66?30:23}" r="7.5"/>`).join("");
+    body=`<path d="M24 84c2-14 12-22 26-22s24 8 26 22z" fill="#ffd9e6"/>
+    <circle cx="50" cy="48" r="27" fill="#ffe3d3"/>
+    <g fill="#ffd9e6" stroke="#e89bb8" stroke-width="2.4">${lace}</g>
+    <path d="M50 30q2-8 9-8-1 6-6 8" fill="none" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="40" cy="48" r="4" fill="${ink}"/><circle cx="60" cy="48" r="4" fill="${ink}"/>
+    <circle cx="41.2" cy="46.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="46.8" r="1.2" fill="#fff"/>
+    <path d="M44 58q6 5 12 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>${cheeks}
+    <path d="M38 74q12 7 24 0l-3 8q-9 5-18 0z" fill="#ffd9e6" stroke="#e89bb8" stroke-width="2.4"/>
+    ${ribbon(76,34,.85)}`;
   }else{ /* chick (default) */
     body=`<ellipse cx="20" cy="58" rx="9" ry="15" transform="rotate(24 20 58)" fill="${color}"/>
     <ellipse cx="80" cy="58" rx="9" ry="15" transform="rotate(-24 80 58)" fill="${color}"/>
@@ -199,7 +235,7 @@ function peekingCharacterSvg(kind,color,genre){
     : pose.mouth==="flat"
       ? `<path d="M44 51h12" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`
       : `<path d="M43 50q7 6 14 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
-  let head="",torsoFill="#8fce7a";
+  let head="",torsoFill="#8fce7a",handFill="#ffe3d3";
   if(kind==="robot"){
     torsoFill="#8fb6d9";
     head=`<rect x="14" y="34" width="9" height="16" rx="4.5" fill="#f2a71b"/><rect x="77" y="34" width="9" height="16" rx="4.5" fill="#f2a71b"/>
@@ -215,6 +251,26 @@ function peekingCharacterSvg(kind,color,genre){
     <circle cx="39" cy="38" r="6" fill="#fff"/><circle cx="61" cy="38" r="6" fill="#fff"/>
     <circle cx="40" cy="39" r="2.8" fill="${ink}"/><circle cx="62" cy="39" r="2.8" fill="${ink}"/>
     <path d="M36 52h28l-5 8-4.5-5L50 60l-4.5-5L41 60z" fill="#fff"/>${cheeks}${ribbon}`;
+  }else if(kind==="sheep"){
+    torsoFill="#fffaf0"; handFill="#c9a186";
+    const wool=`<g fill="${color}" stroke="#c9b18c" stroke-width="2.6">
+      <circle cx="29" cy="30" r="12"/><circle cx="43" cy="21" r="13"/><circle cx="57" cy="21" r="13"/>
+      <circle cx="71" cy="30" r="12"/><circle cx="25" cy="45" r="10"/><circle cx="75" cy="45" r="10"/></g>`;
+    head=`<ellipse cx="18" cy="42" rx="6.5" ry="12" transform="rotate(28 18 42)" fill="#f7d7c4"/>
+    <ellipse cx="82" cy="42" rx="6.5" ry="12" transform="rotate(-28 82 42)" fill="#f7d7c4"/>
+    <ellipse cx="19" cy="43" rx="3" ry="7.5" transform="rotate(28 19 43)" fill="#f6b8c1"/>
+    <ellipse cx="81" cy="43" rx="3" ry="7.5" transform="rotate(-28 81 43)" fill="#f6b8c1"/>
+    ${wool}
+    <ellipse cx="50" cy="46" rx="20" ry="21" fill="#ffe9d9"/>${eyes}
+    <path d="M46 52q4 3 8 0M50 52v3q0 3-4 3M50 55q0 3 4 3" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>${cheeks}
+    <g transform="translate(67 17)"><path d="M0 0L-10-5q-3 5 0 10zM0 0l10-5q3 5 0 10z" fill="#ef7d1a"/><circle cx="0" cy="0" r="3.2" fill="#f6a83b"/></g>`;
+  }else if(kind==="baby"){
+    torsoFill="#ffd9e6";
+    const lace=[20,31,42,53,64,75].map(x=>`<circle cx="${x}" cy="${x===20||x===75?40:x===31||x===64?27:21}" r="7"/>`).join("");
+    head=`<circle cx="50" cy="44" r="26" fill="#ffe3d3"/>
+    <g fill="#ffd9e6" stroke="#e89bb8" stroke-width="2.4">${lace}</g>
+    <path d="M50 27q2-7 8-7-1 5-5 7" fill="none" stroke="#8a5a3b" stroke-width="3.2" stroke-linecap="round"/>${eyes}${mouth}${cheeks}
+    <g transform="translate(75 31)"><path d="M0 0L-10-5q-3 5 0 10zM0 0l10-5q3 5 0 10z" fill="#ef7d1a"/><circle cx="0" cy="0" r="3.2" fill="#f6a83b"/></g>`;
   }else{ /* chick (default) */
     torsoFill="#ffd94d";
     head=`<ellipse cx="50" cy="42" rx="27" ry="28" fill="${color}"/>${eyes}
@@ -241,10 +297,10 @@ function peekingCharacterSvg(kind,color,genre){
     <path d="M27 78c1-13 11-20 23-20s22 7 23 20z" fill="${torsoFill}"/>
     ${head}
     ${props[pose.prop]||props.basket}
-    <path d="M24 66q-6 4-6 10" fill="none" stroke="#ffe3d3" stroke-width="7" stroke-linecap="round"/>
-    <path d="M76 66q6 4 6 10" fill="none" stroke="#ffe3d3" stroke-width="7" stroke-linecap="round"/>
-    <ellipse cx="18" cy="76" rx="7" ry="5" fill="#ffe3d3" stroke="rgba(51,65,58,.25)"/>
-    <ellipse cx="82" cy="76" rx="7" ry="5" fill="#ffe3d3" stroke="rgba(51,65,58,.25)"/>
+    <path d="M24 66q-6 4-6 10" fill="none" stroke="${handFill}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M76 66q6 4 6 10" fill="none" stroke="${handFill}" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="18" cy="76" rx="7" ry="5" fill="${handFill}" stroke="rgba(51,65,58,.25)"/>
+    <ellipse cx="82" cy="76" rx="7" ry="5" fill="${handFill}" stroke="rgba(51,65,58,.25)"/>
   </svg>`;
 }
 function currentGenre(){
@@ -288,6 +344,8 @@ function renderSkinDecor(){
   const colors=skin.character==="monster" ? ["#8fce7a","#a8d89a","#7fc8bc","#b5dd9a"]
     : skin.character==="robot" ? ["#8fb6d9","#a8c8e0","#7aa8cf","#c3d6ea"]
     : skin.character==="chick" ? ["#ffd94d","#ffe27a","#ffc93c","#fff0a8"]
+    : skin.character==="sheep" ? ["#ffeecf","#fdf3e3","#ffffff","#f7ead2"]
+    : skin.character==="baby" ? ["#ffe3d3","#ffd9e6","#fff0e6","#ffe9d9"]
     : ["#ffffff","#e6ddf5","#d9ecf7","#fde8ee"];
   /* v0.12: large faint silhouette behind the item list. */
   if(sil) sil.innerHTML=characterSvg(skin.character,colors[0],0);
@@ -1209,7 +1267,7 @@ function celebrateRegister(){
   if(skin.character){
     const char=document.createElement("div");
     char.className="celebrate-char";
-    const color={monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[skin.character]||"#9fd08a";
+    const color={monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d",sheep:"#ffeecf",baby:"#ffe3d3"}[skin.character]||"#9fd08a";
     char.innerHTML=characterSvg(skin.character,color,0);
     layer.appendChild(char);
   }
@@ -1420,14 +1478,14 @@ function openSettings(){
   /* v0.19: skin picker grouped as シンプル / キャラ / 模様, and
      every sentence on the settings screen is polite Japanese. */
   const skinBtn=([key,sk])=>
-    `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${sk.page}">${sk.character?`<span class="skin-preview">${characterSvg(sk.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d"}[sk.character]||"#9fd08a",key.length)}</span>`:""}${sk.label}</button>`;
+    `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${sk.page}">${sk.character?`<span class="skin-preview">${characterSvg(sk.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d",sheep:"#ffeecf",baby:"#ffe3d3"}[sk.character]||"#9fd08a",key.length)}</span>`:""}${sk.label}</button>`;
   const skinGroup=(label,keys)=>
     `<div class="skin-group"><div class="skin-group-label">${label}</div><div class="skin-row">${keys.map(k=>skinBtn([k,SKINS[k]])).join("")}</div></div>`;
   openSheet("設定・編集",`
     <div class="field settings-section"><span class="settings-heading">スキン</span>
       ${skinGroup("シンプル",["green","sakura","sky","yellow"])}
-      ${skinGroup("キャラ",["chick","monster","robot","ghost"])}
-      ${skinGroup("模様",["polka","wagara","check"])}
+      ${skinGroup("キャラ",["chick","monster","robot","ghost","sheep","baby"])}
+      ${skinGroup("模様",["polka","wagara","check","star","flower"])}
     </div>
     <div class="field settings-section"><span class="settings-heading">お店</span>
       <button type="button" class="primary-btn" id="settingsAddStoreBtn">＋ お店を追加する</button>
@@ -1461,7 +1519,7 @@ function openSettings(){
     <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
       <p class="note">お買い物のリストや写真などの保存データは、この端末の中だけに保存され、外部へ送信・収集されることはありません。今後は、アンケートや「家族共有が欲しい」といったご意見の情報だけを収集する形にする場合がありますが、その場合もお買い物の内容や写真を収集することはありません。現在、「家族共有が欲しい」ボタンはこの端末の中にだけ記録され、送信はされません。</p>
     </div>
-    <p class="note">おつかいメモ バージョン0.20<br>お店タブと項目は、長押しして動かすことで順番を変更できます。<br>データはこの端末の中だけに保存されます。</p>`,null,"settings");
+    <p class="note">おつかいメモ バージョン0.21<br>お店タブと項目は、長押しして動かすことで順番を変更できます。<br>データはこの端末の中だけに保存されます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   $("familyShareInterestBtn").addEventListener("click",()=>{
     if(!state.settings.familyShareInterestAt){
@@ -1588,7 +1646,7 @@ async function exportBackup(){
       await loadPhotos();
       photos=Object.fromEntries(photoCache.entries());
     }
-    const data={app:"otsukai-memo",version:20,exportedAt:new Date().toISOString(),state,photos};
+    const data={app:"otsukai-memo",version:21,exportedAt:new Date().toISOString(),state,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
