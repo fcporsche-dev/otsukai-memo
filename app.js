@@ -1,8 +1,8 @@
 "use strict";
-/* おつかいメモ v0.25 - general family sharing is coming soon;
-   existing families can rejoin by invite code, and invited trial
-   families can start sharing with a one-time trial code. */
-const APP_VERSION = "0.25";
+/* おつかいメモ v0.26 - general family sharing is coming soon;
+   one code field starts trial sharing or joins an existing family,
+   and each family has a server-enforced member limit. */
+const APP_VERSION = "0.26";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -433,7 +433,7 @@ function seedState(){
   const favorites = [];
   return {
     version:0,stores,items:[],favorites,history:[],
-    settings:{size:"medium",showFav:true,showPast:true,skin:"chick",selectedStoreId:stores[1].id,recCollapsed:false,familyShare:null,familyShareInterestId:null,familyShareInterestRecordedAt:null,lastAddMethod:"manual"},
+    settings:{size:"medium",showFav:true,showPast:true,skin:"chick",selectedStoreId:stores[1].id,recCollapsed:false,familyShare:null,familyMemberId:null,familyShareLeavePending:null,familyShareInterestId:null,familyShareInterestRecordedAt:null,lastAddMethod:"manual"},
     orderSeq:1,basketSeq:1,
   };
 }
@@ -457,12 +457,25 @@ function loadState(){
     if(parsed.settings && !SKINS[parsed.settings.skin]) parsed.settings.skin="chick";
     parsed.settings ||= {}; parsed.orderSeq ||= 1; parsed.basketSeq ||= 1;
     if(typeof parsed.settings.recCollapsed!=="boolean") parsed.settings.recCollapsed=false;
-    /* v0.23: family sharing credentials live in settings.familyShare
-       ({code, revision, dirty}); anything malformed means not sharing. */
+    /* v0.23/v0.26: family sharing credentials live in
+       settings.familyShare. memberCount/memberLimit are the last
+       server-reported values; anything malformed means not sharing. */
     const fs=parsed.settings.familyShare;
     parsed.settings.familyShare=(fs && typeof fs.code==="string" && fs.code.length>=16
       && Number.isInteger(fs.revision) && fs.revision>=1)
-      ? {code:fs.code,revision:fs.revision,dirty:!!fs.dirty} : null;
+      ? {code:fs.code,revision:fs.revision,dirty:!!fs.dirty,
+         memberCount:Number.isInteger(fs.memberCount)&&fs.memberCount>=0?fs.memberCount:null,
+         memberLimit:Number.isInteger(fs.memberLimit)&&fs.memberLimit>=1?fs.memberLimit:null,
+         memberRegistered:!!fs.memberRegistered} : null;
+    const memberId=parsed.settings.familyMemberId;
+    parsed.settings.familyMemberId=
+      (typeof memberId==="string" && /^[A-Za-z0-9_-]{16,128}$/.test(memberId)) ? memberId : null;
+    const pending=parsed.settings.familyShareLeavePending;
+    parsed.settings.familyShareLeavePending=
+      (pending && typeof pending.code==="string" && pending.code.length>=16
+       && typeof pending.memberId==="string"
+       && /^[A-Za-z0-9_-]{16,128}$/.test(pending.memberId))
+        ? {code:pending.code,memberId:pending.memberId} : null;
     /* v0.24: anonymous one-per-device interest record. The random
        device identifier stays on this device; only its hash is kept
        by the Worker. A malformed value is discarded. */
@@ -556,7 +569,7 @@ function showToast(text,ms=1000){
 }
 
 
-/* ---------- family sharing (v0.25: coming soon + rejoin + trial) ----------
+/* ---------- family sharing (v0.26: one code field + member limit) ----------
    Invite-code sharing through a Cloudflare Worker + D1.
    Shared: stores, items, favorites (recommendations), history.
    Device-only: photos, skin, display settings, selected tab.
@@ -575,6 +588,38 @@ let familyShareInterestBusy = false;
 let familyShareInterestStatusText = "";
 
 const sharing = () => state.settings.familyShare || null;
+function randomDeviceId(){
+  try{
+    if(window.crypto && typeof crypto.randomUUID==="function") return crypto.randomUUID();
+  }catch(e){}
+  const bytes=new Uint8Array(24);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for(let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+  return [...bytes].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function ensureFamilyMemberId(){
+  const existing=state.settings.familyMemberId;
+  if(typeof existing==="string" && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing;
+  const id=randomDeviceId();
+  state.settings.familyMemberId=id;
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+  return id;
+}
+function familyMemberCountText(){
+  const fs=sharing();
+  if(fs && Number.isInteger(fs.memberCount) && Number.isInteger(fs.memberLimit)){
+    return "現在"+fs.memberCount+"人／"+fs.memberLimit+"人までです。";
+  }
+  return "現在の人数を確認しています（上限は"+((fs&&fs.memberLimit)||5)+"人です）。";
+}
+function updateMemberInfo(body){
+  const fs=sharing();
+  if(!fs || !body) return;
+  if(Number.isInteger(body.memberCount)) fs.memberCount=body.memberCount;
+  if(Number.isInteger(body.memberLimit)) fs.memberLimit=body.memberLimit;
+  const el=$("familyShareMemberCount");
+  if(el) el.textContent=familyMemberCountText();
+}
 function sharedStateOf(src){
   const cleanItem=(i)=>({id:i.id,name:i.name,storeId:i.storeId,qty:i.qty,
     favorite:!!i.favorite,inBasket:!!i.inBasket,order:i.order,
@@ -632,7 +677,10 @@ function noteLocalChange(){
 async function shareApi(path,options={}){
   const fs=sharing();
   const headers={"Content-Type":"application/json",...(options.headers||{})};
-  if(fs && !options.noAuth) headers["X-Family-Code"]=fs.code;
+  const code=options.code || (fs && !options.noAuth ? fs.code : null);
+  if(code) headers["X-Family-Code"]=code;
+  const memberId=options.memberId || (fs && !options.noAuth ? ensureFamilyMemberId() : null);
+  if(memberId) headers["X-Member-Id"]=memberId;
   const res=await fetch(SHARE_API+path,{...options,headers});
   let body=null;
   try{ body=await res.json(); }catch(e){}
@@ -729,6 +777,8 @@ async function pushShared(){
       body:JSON.stringify({baseRevision:fs.revision,state:local}),
     });
     if(status===200 && body){
+      updateMemberInfo(body);
+      fs.memberRegistered=true;
       fs.revision=body.revision;
       saveShareBase(body.state);
       fs.dirty=sharedJson(sharedStateOf(state))!==sharedJson(body.state);
@@ -738,6 +788,7 @@ async function pushShared(){
       return true;
     }
     if(status===409 && body && body.state){
+      updateMemberInfo(body);
       const merged=mergeShared(loadShareBase(),local,body.state);
       fs.revision=body.revision;
       saveShareBase(body.state);
@@ -746,6 +797,7 @@ async function pushShared(){
       continue;
     }
     if(status===404) throw new Error("family_not_found");
+    if(body && body.error==="member_limit_reached"){ updateMemberInfo(body); throw new Error(body.error); }
     if(status===403 && body && (body.error==="sharing_disabled" || body.error==="sharing_expired")) throw new Error(body.error);
     throw new Error("push_failed_"+status);
   }
@@ -755,8 +807,11 @@ async function pullShared(){
   const fs=sharing(); if(!fs) return true;
   const {status,body}=await shareApi("/api/state",{method:"GET"});
   if(status===404) throw new Error("family_not_found");
+  if(body && body.error==="member_limit_reached"){ updateMemberInfo(body); throw new Error(body.error); }
   if(status===403 && body && (body.error==="sharing_disabled" || body.error==="sharing_expired")) throw new Error(body.error);
   if(status!==200 || !body) throw new Error("pull_failed_"+status);
+  updateMemberInfo(body);
+  fs.memberRegistered=true;
   lastSyncedAt=new Date();
   if(body.revision===fs.revision && !fs.dirty) return true;
   if(body.revision>fs.revision){
@@ -781,6 +836,24 @@ async function syncNow(){
   if(!fs || syncBusy) return;
   syncBusy=true; setSyncStatus("syncing");
   try{
+    if(!fs.memberRegistered){
+      /* v0.26 migration: an already-sharing device registers its
+         own member slot on its first sync after updating. */
+      const reg=await shareApi("/api/members",{method:"POST"});
+      if(reg.status!==200 || !reg.body){
+        if(reg.body && reg.body.error==="member_limit_reached"){
+          updateMemberInfo(reg.body); throw new Error("member_limit_reached");
+        }
+        if(reg.status===404) throw new Error("family_not_found");
+        if(reg.body && (reg.body.error==="sharing_disabled" || reg.body.error==="sharing_expired")){
+          throw new Error(reg.body.error);
+        }
+        throw new Error("member_register_failed_"+reg.status);
+      }
+      updateMemberInfo(reg.body);
+      fs.memberRegistered=true;
+      try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+    }
     if(fs.dirty) await pushShared();
     else await pullShared();
     setSyncStatus("ok");
@@ -791,7 +864,9 @@ async function syncNow(){
         ? "この家族共有は現在停止しています。同期は止まっていますが、リストはこの端末に残っています。"
         : e && e.message==="sharing_expired"
           ? "この家族共有の期限が終わりました。同期は止まっていますが、リストはこの端末に残っています。"
-          : "同期できませんでした。通信状態をご確認のうえ、もう一度お試しください。変更はこの端末に残っています。";
+          : e && e.message==="member_limit_reached"
+            ? "この家族は人数の上限に達しているため、この端末では同期できません。リストはこの端末に残っています。"
+            : "同期できませんでした。通信状態をご確認のうえ、もう一度お試しください。変更はこの端末に残っています。";
     setSyncStatus("error",text);
   }finally{
     syncBusy=false;
@@ -802,7 +877,7 @@ async function syncNow(){
   }
 }
 async function createFamilyShare(trialCodeRaw){
-  /* v0.25: a new family can only be started with a one-time trial
+  /* A new family can only be started with a one-time trial
      invitation code issued from the admin screen. General sharing
      remains "coming soon". */
   if(sharing() || syncBusy) return;
@@ -810,18 +885,21 @@ async function createFamilyShare(trialCodeRaw){
   if(trialCode.replace(/[^0-9A-Z]/g,"").length<24){
     showToast("試用招待コードをご確認ください",3000); return;
   }
-  if(!confirm("試用招待コードを使って家族共有を始めます。今この端末にあるお店・項目・おすすめ・履歴が共有リストになり、Cloudflareの保存場所へ送られます。写真とスキンは送られず、この端末に残ります。試用招待コードは1回だけ使えます。よろしいですか？")) return;
+  if(!confirm("試用コードを使って家族共有を始めます。この端末のリストが共有リストになります。今この端末にあるお店・項目・おすすめ・履歴がCloudflareの保存場所へ送られます。写真とスキンは送られず、この端末に残ります。試用コードは1回だけ使えます。よろしいですか？")) return;
   syncBusy=true; setSyncStatus("syncing");
   try{
     const {status,body}=await shareApi("/api/families",{
       method:"POST",noAuth:true,
-      body:JSON.stringify({state:sharedStateOf(state),trialCode}),
+      body:JSON.stringify({state:sharedStateOf(state),trialCode,memberId:ensureFamilyMemberId()}),
     });
     if(status!==201 || !body || !body.code){
       const err=body && body.error;
       throw new Error(err || ("create_failed_"+status));
     }
-    state.settings.familyShare={code:body.code,revision:body.revision,dirty:false};
+    state.settings.familyShare={code:body.code,revision:body.revision,dirty:false,
+      memberCount:Number.isInteger(body.memberCount)?body.memberCount:1,
+      memberLimit:Number.isInteger(body.memberLimit)?body.memberLimit:5,
+      memberRegistered:true};
     saveShareBase(body.state);
     lastSyncedAt=new Date();
     save();
@@ -851,14 +929,27 @@ async function joinFamilyShare(codeRaw){
   if(code.replace(/[^0-9A-Z]/g,"").length<16){
     showToast("招待コードをご確認ください",3000); return;
   }
-  if(!confirm("招待コードの共有リストをこの端末へ読み込みます。今この端末にあるお店・項目・おすすめ・履歴は、共有リストの内容に置き換わります。残したい項目がある場合は、先に設定のバックアップを書き出してください。写真とスキンは送られず、この端末に残ります。よろしいですか？")) return;
+  if(!confirm("家族の招待コードで参加します。この端末のリストが共有リストに置き換わります。今この端末にあるお店・項目・おすすめ・履歴は、共有リストの内容に置き換わります。残したい項目がある場合は、先に設定のバックアップを書き出してください。写真とスキンは送られず、この端末に残ります。よろしいですか？")) return;
   syncBusy=true; setSyncStatus("syncing");
-  const previous=state.settings.familyShare;
-  state.settings.familyShare={code,revision:1,dirty:false};
+  const memberId=ensureFamilyMemberId();
   try{
-    const {status,body}=await shareApi("/api/state",{method:"GET"});
+    /* Do not mark this device as sharing until registration and the
+       first fetch both succeed, so a full family cannot leave a
+       half-joined state behind. */
+    const reg=await shareApi("/api/members",{method:"POST",code,memberId});
+    if(reg.status!==200 || !reg.body){
+      throw new Error(reg.status===404?"family_not_found":(reg.body && reg.body.error)||("join_failed_"+reg.status));
+    }
+    const {status,body}=await shareApi("/api/state",{method:"GET",code,memberId});
     if(status!==200 || !body) throw new Error(status===404?"family_not_found":(body && body.error)||("join_failed_"+status));
-    state.settings.familyShare={code,revision:body.revision,dirty:false};
+    state.settings.familyShare={code,revision:body.revision,dirty:false,
+      memberCount:Number.isInteger(body.memberCount)?body.memberCount:reg.body.memberCount,
+      memberLimit:Number.isInteger(body.memberLimit)?body.memberLimit:reg.body.memberLimit,
+      memberRegistered:true};
+    const pending=state.settings.familyShareLeavePending;
+    if(pending && pending.code===code && pending.memberId===ensureFamilyMemberId()){
+      state.settings.familyShareLeavePending=null;
+    }
     saveShareBase(body.state);
     applySharedState(body.state);
     lastSyncedAt=new Date();
@@ -867,14 +958,15 @@ async function joinFamilyShare(codeRaw){
     showToast("家族共有に参加しました",2500);
     openSettings();
   }catch(e){
-    state.settings.familyShare=previous;
     const text=e && e.message==="family_not_found"
       ? "招待コードが見つかりませんでした。入力内容をご確認ください。"
       : e && e.message==="sharing_disabled"
         ? "この家族共有は現在停止しているため、参加できません。"
         : e && e.message==="sharing_expired"
           ? "この家族共有の期限が終わっているため、参加できません。"
-          : "参加できませんでした。通信状態をご確認のうえ、もう一度お試しください。";
+          : e && e.message==="member_limit_reached"
+            ? "この家族は人数の上限に達しているため、参加できませんでした。"
+            : "参加できませんでした。通信状態をご確認のうえ、もう一度お試しください。";
     setSyncStatus("error",text);
     showToast(text,3500);
   }finally{
@@ -883,19 +975,19 @@ async function joinFamilyShare(codeRaw){
   }
 }
 
+function submitFamilyShareCode(codeRaw){
+  const code=String(codeRaw||"").trim().toUpperCase();
+  if(!code){ showToast("コードをご確認ください",3000); return; }
+  if(code.startsWith("TRIAL-") || code.replace(/[^0-9A-Z]/g,"").startsWith("TRIAL")){
+    createFamilyShare(code);
+  }else{
+    joinFamilyShare(code);
+  }
+}
 function ensureFamilyShareInterestId(){
   const existing=state.settings.familyShareInterestId;
   if(typeof existing==="string" && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing;
-  let id="";
-  try{
-    if(window.crypto && typeof crypto.randomUUID==="function") id=crypto.randomUUID();
-  }catch(e){}
-  if(!id){
-    const bytes=new Uint8Array(24);
-    if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
-    else for(let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
-    id=[...bytes].map(b=>b.toString(16).padStart(2,"0")).join("");
-  }
+  const id=randomDeviceId();
   state.settings.familyShareInterestId=id;
   try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
   return id;
@@ -946,16 +1038,48 @@ async function submitFamilyShareInterest(){
     paintFamilyShareInterest();
   }
 }
-function leaveFamilyShare(){
-  if(!confirm("この端末での家族共有をやめますか？今のリストはこの端末に残りますが、相手の変更は届かなくなり、こちらの変更も送られなくなります。招待コードを控えておくと、後から同じ家族へ参加し直せます。")) return;
+async function retryFamilyShareLeave(manual=false){
+  const pending=state.settings.familyShareLeavePending;
+  if(!pending) return true;
+  const fs=sharing();
+  if(fs && fs.code===pending.code && ensureFamilyMemberId()===pending.memberId){
+    state.settings.familyShareLeavePending=null;
+    try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+    return true;
+  }
+  try{
+    const {status}=await shareApi("/api/member",{
+      method:"DELETE",code:pending.code,memberId:pending.memberId,
+    });
+    if(status!==200 && status!==404) throw new Error("leave_failed_"+status);
+    state.settings.familyShareLeavePending=null;
+    try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+    const note=$("familyShareLeavePendingNote");
+    if(note) note.remove();
+    if(manual) showToast("共有をやめたことを送りました",2500);
+    return true;
+  }catch(e){
+    if(manual) showToast("まだ送れませんでした。通信状態をご確認ください",3500);
+    return false;
+  }
+}
+async function leaveFamilyShare(){
+  const fs=sharing();
+  if(!fs) return;
+  if(!confirm("この端末での家族共有をやめますか？今のリストはこの端末に残りますが、相手の変更は届かなくなり、こちらの変更も送られなくなります。この端末の人数の枠は外れます。招待コードを控えておくと、後から同じ家族へ参加し直せます。")) return;
   clearTimeout(syncPushTimer);
+  const pending={code:fs.code,memberId:ensureFamilyMemberId()};
   state.settings.familyShare=null;
+  state.settings.familyShareLeavePending=pending;
   saveShareBase(null);
   lastSyncedAt=null;
   setSyncStatus("idle");
   save();
-  showToast("家族共有をやめました",2500);
   openSettings();
+  const sent=await retryFamilyShareLeave(false);
+  showToast(sent ? "家族共有をやめました"
+    : "家族共有をやめました。人数の枠を外す通知は、通信できる状態で送り直します",3500);
+  if(!sent) openSettings();
 }
 function familyShareSectionHtml(){
   const fs=sharing();
@@ -965,29 +1089,22 @@ function familyShareSectionHtml(){
       <p class="note">ご希望の場合は、下のボタンを1度だけ押してください。重複を防ぐための匿名の識別子とアプリのバージョンだけを送信し、お名前・メールアドレス・お買い物の内容・写真は送信しません。</p>
       <button type="button" class="primary-btn" id="familyShareInterestBtn" ${recorded?"disabled":""}>${recorded?"記録しました":"家族共有が欲しい"}</button>
       <p class="note" id="familyShareInterestStatus" aria-live="polite">${recorded?"ご希望を記録しました。ありがとうございます。":esc(familyShareInterestStatusText)}</p>
+      ${state.settings.familyShareLeavePending?`<p class="note" id="familyShareLeavePendingNote">共有をやめた通知をまだ送れていません。通信できる状態で自動的に送り直します。<br><button type="button" class="sub-btn" id="familyShareLeaveRetryBtn">今すぐ送り直す</button></p>`:""}
       <div class="family-share-subsection">
-        <p class="family-share-subheading">招待コードをお持ちの方</p>
+        <p class="family-share-subheading">コードをお持ちの方</p>
+        <p class="note">試用コードをお持ちの場合は、こちらから家族共有を始めることができます。始めた端末の現在のリストが共有リストになります。試用コードは1回だけ使えます。</p>
         <p class="note">すでに家族共有を始めているご家族の招待コードをお持ちの場合は、こちらから参加・参加し直しができます。参加すると、この端末のお店・項目・おすすめ・履歴は共有リストの内容に置き換わります。残したい項目がある場合は、先に下のバックアップを書き出してください。写真とスキンはこの端末に残ります。</p>
-        <label class="field">家族の招待コード
+        <label class="field">コード
           <span class="family-share-join">
-            <input id="familyShareJoinCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="家族の招待コード">
-            <button type="button" class="sub-btn" id="familyShareJoinBtn">参加する</button>
-          </span>
-        </label>
-      </div>
-      <div class="family-share-subsection">
-        <p class="family-share-subheading">試用招待コードをお持ちの方</p>
-        <p class="note">試用招待コードをお渡ししたご家族だけ、こちらから家族共有を始めることができます。始めた端末の現在のリストが共有リストになります。試用招待コードは1回だけ使えます。</p>
-        <label class="field">試用招待コード
-          <span class="family-share-join">
-            <input id="familyShareTrialCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TRIAL-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="試用招待コード">
-            <button type="button" class="sub-btn" id="familyShareTrialBtn">共有を始める</button>
+            <input id="familyShareCodeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TRIAL-… または家族コード" aria-label="試用コードまたは家族の招待コード">
+            <button type="button" class="sub-btn" id="familyShareCodeBtn">コードを使う</button>
           </span>
         </label>
       </div>
       <p class="note" id="familyShareStatus" aria-live="polite"></p>`;
   }
   return `<p class="note">家族共有中です。変更は自動的に同期されます（画面を開いている間、数秒ごとに確認します）。</p>
+    <p class="note family-share-member-count" id="familyShareMemberCount">${esc(familyMemberCountText())}</p>
     <label class="field">招待コード
       <span class="family-share-code-row">
         <input id="familyShareCode" type="text" readonly value="${esc(fs.code)}" aria-label="招待コード">
@@ -1005,10 +1122,14 @@ function wireFamilyShareSection(){
   const interestBtn=$("familyShareInterestBtn");
   if(interestBtn) interestBtn.addEventListener("click",submitFamilyShareInterest);
   paintFamilyShareInterest();
-  const joinBtn=$("familyShareJoinBtn");
-  if(joinBtn) joinBtn.addEventListener("click",()=>joinFamilyShare($("familyShareJoinCode").value));
-  const trialBtn=$("familyShareTrialBtn");
-  if(trialBtn) trialBtn.addEventListener("click",()=>createFamilyShare($("familyShareTrialCode").value));
+  const codeBtn=$("familyShareCodeBtn");
+  const codeInput=$("familyShareCodeInput");
+  if(codeBtn && codeInput) codeBtn.addEventListener("click",()=>submitFamilyShareCode(codeInput.value));
+  if(codeInput) codeInput.addEventListener("keydown",(e)=>{
+    if(e.key==="Enter"){ e.preventDefault(); submitFamilyShareCode(codeInput.value); }
+  });
+  const leaveRetryBtn=$("familyShareLeaveRetryBtn");
+  if(leaveRetryBtn) leaveRetryBtn.addEventListener("click",()=>retryFamilyShareLeave(true));
   const copyBtn=$("familyShareCopyBtn");
   if(copyBtn) copyBtn.addEventListener("click",async()=>{
     const input=$("familyShareCode");
@@ -2049,7 +2170,7 @@ function openSettings(){
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
     <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
-      <p class="note">家族共有をお使いでない間は、お買い物のリストや写真は外部へ送信されません。「家族共有が欲しい」ボタンを押した場合だけ、重複を防ぐための匿名の識別子、押した日時、アプリのバージョンが集計のためCloudflareへ送られます。お名前・メールアドレス・お買い物の内容・写真は送られません。招待コードで参加する場合や試用招待コードで共有を始める場合は、コードの確認のため入力したコードがCloudflareへ送られます。コードそのものは保存されず、変換した値だけが保存されます。家族共有をお使いの場合は、お店・項目・おすすめ・履歴が共有のための保存場所（Cloudflare）へ送られ、招待コードをお持ちの方と共有されます。写真とスキンは送られません。共有をやめると、この端末からの共有データの送信は止まります。</p>
+      <p class="note">家族共有をお使いでない間は、お買い物のリストや写真は外部へ送信されません。「家族共有が欲しい」ボタンを押した場合だけ、重複を防ぐための匿名の識別子、押した日時、アプリのバージョンが集計のためCloudflareへ送られます。お名前・メールアドレス・お買い物の内容・写真は送られません。コードで参加する場合や試用コードで共有を始める場合は、コードの確認のため入力したコードがCloudflareへ送られます。人数を数えるため、この端末のメンバー識別子も送られます。コードとメンバー識別子そのものは保存されず、変換した値だけが保存されます。家族共有をお使いの場合は、お店・項目・おすすめ・履歴が共有のための保存場所（Cloudflare）へ送られ、招待コードをお持ちの方と共有されます。写真とスキンは送られません。共有をやめると、この端末からの共有データの送信は止まり、この端末の人数の枠を外す通知が送られます。</p>
     </div>
     <p class="note">おつかいメモ バージョン${APP_VERSION}<br>お店タブと項目は、長押しして動かすことで順番を変更できます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
@@ -2173,10 +2294,12 @@ async function exportBackup(){
        identifier in a backup file: both belong to this device. */
     if(exportState.settings){
       delete exportState.settings.familyShare;
+      delete exportState.settings.familyMemberId;
+      delete exportState.settings.familyShareLeavePending;
       delete exportState.settings.familyShareInterestId;
       delete exportState.settings.familyShareInterestRecordedAt;
     }
-    const data={app:"otsukai-memo",version:25,exportedAt:new Date().toISOString(),state:exportState,photos};
+    const data={app:"otsukai-memo",version:26,exportedAt:new Date().toISOString(),state:exportState,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
@@ -2227,6 +2350,9 @@ async function importBackup(file){
        restored list is then pushed as a local change. */
     next.settings.familyShare=state.settings.familyShare
       ? {...state.settings.familyShare,dirty:true} : null;
+    next.settings.familyMemberId=state.settings.familyMemberId||null;
+    next.settings.familyShareLeavePending=state.settings.familyShareLeavePending
+      ? {...state.settings.familyShareLeavePending} : null;
     /* The interest record is one-per-device, so a restore keeps
        this device's identifier/record and ignores any in the file. */
     next.settings.familyShareInterestId=state.settings.familyShareInterestId||null;
@@ -2804,12 +2930,13 @@ ensureTabVisible(state.settings.selectedStoreId);
 positionPeekChar();
 loadPhotos().then(()=>{ render(); ensureTabVisible(state.settings.selectedStoreId); });
 /* v0.23: poll while visible; push promptly when back online. */
+retryFamilyShareLeave(false);
 if(sharing()) syncNow();
 setInterval(()=>{ if(sharing() && document.visibilityState==="visible") syncNow(); },5000);
 document.addEventListener("visibilitychange",()=>{
   if(sharing() && document.visibilityState==="visible") syncNow();
 });
-window.addEventListener("online",()=>{ if(sharing()) syncNow(); });
+window.addEventListener("online",()=>{ retryFamilyShareLeave(false); if(sharing()) syncNow(); });
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{
     navigator.serviceWorker.register("./sw.js").catch(()=>{});
