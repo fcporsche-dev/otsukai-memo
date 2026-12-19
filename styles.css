@@ -1534,3 +1534,7 @@ body[data-skin="ghost"]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%
 
 #familyShareInterestBtn:disabled{opacity:.72;cursor:default}
 #familyShareInterestStatus:empty{display:none}
+
+.family-share-subsection{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.family-share-subheading{font-size:14px;font-weight:800;color:var(--ink);margin:0 0 6px}
+.family-share-join input{min-width:0}

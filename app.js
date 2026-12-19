@@ -1,7 +1,8 @@
 "use strict";
-/* おつかいメモ v0.24 - general family sharing is coming soon;
-   existing shared families keep syncing via Cloudflare Worker. */
-const APP_VERSION = "0.24";
+/* おつかいメモ v0.25 - general family sharing is coming soon;
+   existing families can rejoin by invite code, and invited trial
+   families can start sharing with a one-time trial code. */
+const APP_VERSION = "0.25";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -555,7 +556,7 @@ function showToast(text,ms=1000){
 }
 
 
-/* ---------- family sharing (v0.23 trial; v0.24 coming soon) ----------
+/* ---------- family sharing (v0.25: coming soon + rejoin + trial) ----------
    Invite-code sharing through a Cloudflare Worker + D1.
    Shared: stores, items, favorites (recommendations), history.
    Device-only: photos, skin, display settings, selected tab.
@@ -745,6 +746,7 @@ async function pushShared(){
       continue;
     }
     if(status===404) throw new Error("family_not_found");
+    if(status===403 && body && (body.error==="sharing_disabled" || body.error==="sharing_expired")) throw new Error(body.error);
     throw new Error("push_failed_"+status);
   }
   throw new Error("conflict_loop");
@@ -753,6 +755,7 @@ async function pullShared(){
   const fs=sharing(); if(!fs) return true;
   const {status,body}=await shareApi("/api/state",{method:"GET"});
   if(status===404) throw new Error("family_not_found");
+  if(status===403 && body && (body.error==="sharing_disabled" || body.error==="sharing_expired")) throw new Error(body.error);
   if(status!==200 || !body) throw new Error("pull_failed_"+status);
   lastSyncedAt=new Date();
   if(body.revision===fs.revision && !fs.dirty) return true;
@@ -783,8 +786,12 @@ async function syncNow(){
     setSyncStatus("ok");
   }catch(e){
     const text=e && e.message==="family_not_found"
-      ? "共有が見つかりませんでした。招待コードをご確認いただくか、共有をやめて作り直してください。"
-      : "同期できませんでした。通信状態をご確認のうえ、もう一度お試しください。変更はこの端末に残っています。";
+      ? "共有が見つかりませんでした。招待コードをご確認ください。"
+      : e && e.message==="sharing_disabled"
+        ? "この家族共有は現在停止しています。同期は止まっていますが、リストはこの端末に残っています。"
+        : e && e.message==="sharing_expired"
+          ? "この家族共有の期限が終わりました。同期は止まっていますが、リストはこの端末に残っています。"
+          : "同期できませんでした。通信状態をご確認のうえ、もう一度お試しください。変更はこの端末に残っています。";
     setSyncStatus("error",text);
   }finally{
     syncBusy=false;
@@ -794,19 +801,26 @@ async function syncNow(){
     if(btn) btn.disabled=false;
   }
 }
-async function createFamilyShare(){
-  /* v0.24: new general sharing is closed while it is coming soon.
-     Devices already sharing never call this; their sync continues. */
-  if(!sharing()){ showToast("家族共有は準備中です",3000); return; }
-  if(syncBusy) return;
-  if(!confirm("今この端末にあるお店・項目・おすすめ・履歴を、家族共有の保存場所へ送って共有を始めますか？写真とスキンは送られません。")) return;
+async function createFamilyShare(trialCodeRaw){
+  /* v0.25: a new family can only be started with a one-time trial
+     invitation code issued from the admin screen. General sharing
+     remains "coming soon". */
+  if(sharing() || syncBusy) return;
+  const trialCode=String(trialCodeRaw||"").trim().toUpperCase();
+  if(trialCode.replace(/[^0-9A-Z]/g,"").length<24){
+    showToast("試用招待コードをご確認ください",3000); return;
+  }
+  if(!confirm("試用招待コードを使って家族共有を始めます。今この端末にあるお店・項目・おすすめ・履歴が共有リストになり、Cloudflareの保存場所へ送られます。写真とスキンは送られず、この端末に残ります。試用招待コードは1回だけ使えます。よろしいですか？")) return;
   syncBusy=true; setSyncStatus("syncing");
   try{
     const {status,body}=await shareApi("/api/families",{
       method:"POST",noAuth:true,
-      body:JSON.stringify({state:sharedStateOf(state)}),
+      body:JSON.stringify({state:sharedStateOf(state),trialCode}),
     });
-    if(status!==201 || !body || !body.code) throw new Error("create_failed_"+status);
+    if(status!==201 || !body || !body.code){
+      const err=body && body.error;
+      throw new Error(err || ("create_failed_"+status));
+    }
     state.settings.familyShare={code:body.code,revision:body.revision,dirty:false};
     saveShareBase(body.state);
     lastSyncedAt=new Date();
@@ -815,27 +829,35 @@ async function createFamilyShare(){
     showToast("家族共有を始めました",2500);
     openSettings();
   }catch(e){
-    setSyncStatus("error","共有を始められませんでした。通信状態をご確認のうえ、もう一度お試しください。");
-    showToast("共有を始められませんでした",3000);
+    const messages={
+      trial_code_required:"試用招待コードが必要です。",
+      trial_code_invalid:"試用招待コードが見つかりませんでした。入力内容をご確認ください。",
+      trial_code_used:"この試用招待コードはすでに使われています。",
+      trial_code_disabled:"この試用招待コードは停止しています。",
+      trial_code_expired:"この試用招待コードの有効期限が終わっています。",
+    };
+    const text=messages[e && e.message]
+      || "共有を始められませんでした。通信状態をご確認のうえ、もう一度お試しください。";
+    setSyncStatus("error",text);
+    showToast(text,3500);
   }finally{
     syncBusy=false;
     const el=$("familyShareStatus"); if(el) el.textContent=familyShareStatusText();
   }
 }
 async function joinFamilyShare(codeRaw){
-  if(!sharing()){ showToast("家族共有は準備中です",3000); return; }
-  if(syncBusy) return;
+  if(sharing() || syncBusy) return;
   const code=String(codeRaw||"").trim().toUpperCase();
   if(code.replace(/[^0-9A-Z]/g,"").length<16){
     showToast("招待コードをご確認ください",3000); return;
   }
-  if(!confirm("招待コードの共有リストをこの端末へ読み込みます。今この端末にあるお店・項目・おすすめ・履歴は、共有リストの内容に置き換わります。よろしいですか？")) return;
+  if(!confirm("招待コードの共有リストをこの端末へ読み込みます。今この端末にあるお店・項目・おすすめ・履歴は、共有リストの内容に置き換わります。残したい項目がある場合は、先に設定のバックアップを書き出してください。写真とスキンは送られず、この端末に残ります。よろしいですか？")) return;
   syncBusy=true; setSyncStatus("syncing");
   const previous=state.settings.familyShare;
   state.settings.familyShare={code,revision:1,dirty:false};
   try{
     const {status,body}=await shareApi("/api/state",{method:"GET"});
-    if(status!==200 || !body) throw new Error(status===404?"family_not_found":"join_failed_"+status);
+    if(status!==200 || !body) throw new Error(status===404?"family_not_found":(body && body.error)||("join_failed_"+status));
     state.settings.familyShare={code,revision:body.revision,dirty:false};
     saveShareBase(body.state);
     applySharedState(body.state);
@@ -848,7 +870,11 @@ async function joinFamilyShare(codeRaw){
     state.settings.familyShare=previous;
     const text=e && e.message==="family_not_found"
       ? "招待コードが見つかりませんでした。入力内容をご確認ください。"
-      : "参加できませんでした。通信状態をご確認のうえ、もう一度お試しください。";
+      : e && e.message==="sharing_disabled"
+        ? "この家族共有は現在停止しているため、参加できません。"
+        : e && e.message==="sharing_expired"
+          ? "この家族共有の期限が終わっているため、参加できません。"
+          : "参加できませんでした。通信状態をご確認のうえ、もう一度お試しください。";
     setSyncStatus("error",text);
     showToast(text,3500);
   }finally{
@@ -921,7 +947,7 @@ async function submitFamilyShareInterest(){
   }
 }
 function leaveFamilyShare(){
-  if(!confirm("この端末での家族共有をやめますか？今のリストはこの端末に残りますが、相手の変更は届かなくなり、こちらの変更も送られなくなります。")) return;
+  if(!confirm("この端末での家族共有をやめますか？今のリストはこの端末に残りますが、相手の変更は届かなくなり、こちらの変更も送られなくなります。招待コードを控えておくと、後から同じ家族へ参加し直せます。")) return;
   clearTimeout(syncPushTimer);
   state.settings.familyShare=null;
   saveShareBase(null);
@@ -938,7 +964,28 @@ function familyShareSectionHtml(){
     return `<p class="note">家族共有は現在準備中です。ご夫婦・ご家族で同じお店・項目・おすすめ・履歴をご覧いただける機能を予定しています。写真とスキンは端末ごとにそのままです。</p>
       <p class="note">ご希望の場合は、下のボタンを1度だけ押してください。重複を防ぐための匿名の識別子とアプリのバージョンだけを送信し、お名前・メールアドレス・お買い物の内容・写真は送信しません。</p>
       <button type="button" class="primary-btn" id="familyShareInterestBtn" ${recorded?"disabled":""}>${recorded?"記録しました":"家族共有が欲しい"}</button>
-      <p class="note" id="familyShareInterestStatus" aria-live="polite">${recorded?"ご希望を記録しました。ありがとうございます。":esc(familyShareInterestStatusText)}</p>`;
+      <p class="note" id="familyShareInterestStatus" aria-live="polite">${recorded?"ご希望を記録しました。ありがとうございます。":esc(familyShareInterestStatusText)}</p>
+      <div class="family-share-subsection">
+        <p class="family-share-subheading">招待コードをお持ちの方</p>
+        <p class="note">すでに家族共有を始めているご家族の招待コードをお持ちの場合は、こちらから参加・参加し直しができます。参加すると、この端末のお店・項目・おすすめ・履歴は共有リストの内容に置き換わります。残したい項目がある場合は、先に下のバックアップを書き出してください。写真とスキンはこの端末に残ります。</p>
+        <label class="field">家族の招待コード
+          <span class="family-share-join">
+            <input id="familyShareJoinCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="家族の招待コード">
+            <button type="button" class="sub-btn" id="familyShareJoinBtn">参加する</button>
+          </span>
+        </label>
+      </div>
+      <div class="family-share-subsection">
+        <p class="family-share-subheading">試用招待コードをお持ちの方</p>
+        <p class="note">試用招待コードをお渡ししたご家族だけ、こちらから家族共有を始めることができます。始めた端末の現在のリストが共有リストになります。試用招待コードは1回だけ使えます。</p>
+        <label class="field">試用招待コード
+          <span class="family-share-join">
+            <input id="familyShareTrialCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TRIAL-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="試用招待コード">
+            <button type="button" class="sub-btn" id="familyShareTrialBtn">共有を始める</button>
+          </span>
+        </label>
+      </div>
+      <p class="note" id="familyShareStatus" aria-live="polite"></p>`;
   }
   return `<p class="note">家族共有中です。変更は自動的に同期されます（画面を開いている間、数秒ごとに確認します）。</p>
     <label class="field">招待コード
@@ -947,7 +994,7 @@ function familyShareSectionHtml(){
         <button type="button" class="sub-btn" id="familyShareCopyBtn">コピー</button>
       </span>
     </label>
-    <p class="note">このコードを知っている方は、同じリストを見たり変更したりできます。大切な方以外にはお伝えにならないでください。</p>
+    <p class="note">このコードを知っている方は、同じリストを見たり変更したりできます。大切な方以外にはお伝えにならないでください。共有をやめた端末でも、このコードで参加し直せます。</p>
     <p class="note" id="familyShareStatus">${esc(familyShareStatusText())}</p>
     <div class="backup-actions">
       <button type="button" class="sub-btn" id="familyShareSyncBtn">今すぐ同期する</button>
@@ -958,6 +1005,10 @@ function wireFamilyShareSection(){
   const interestBtn=$("familyShareInterestBtn");
   if(interestBtn) interestBtn.addEventListener("click",submitFamilyShareInterest);
   paintFamilyShareInterest();
+  const joinBtn=$("familyShareJoinBtn");
+  if(joinBtn) joinBtn.addEventListener("click",()=>joinFamilyShare($("familyShareJoinCode").value));
+  const trialBtn=$("familyShareTrialBtn");
+  if(trialBtn) trialBtn.addEventListener("click",()=>createFamilyShare($("familyShareTrialCode").value));
   const copyBtn=$("familyShareCopyBtn");
   if(copyBtn) copyBtn.addEventListener("click",async()=>{
     const input=$("familyShareCode");
@@ -1998,7 +2049,7 @@ function openSettings(){
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
     <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
-      <p class="note">家族共有をお使いでない間は、お買い物のリストや写真は外部へ送信されません。「家族共有が欲しい」ボタンを押した場合だけ、重複を防ぐための匿名の識別子、押した日時、アプリのバージョンが集計のためCloudflareへ送られます。お名前・メールアドレス・お買い物の内容・写真は送られません。すでに家族共有をお使いの場合は、お店・項目・おすすめ・履歴が共有のための保存場所（Cloudflare）へ送られ、招待コードをお持ちの方と共有されます。写真とスキンは送られません。共有をやめると、この端末からの共有データの送信は止まります。</p>
+      <p class="note">家族共有をお使いでない間は、お買い物のリストや写真は外部へ送信されません。「家族共有が欲しい」ボタンを押した場合だけ、重複を防ぐための匿名の識別子、押した日時、アプリのバージョンが集計のためCloudflareへ送られます。お名前・メールアドレス・お買い物の内容・写真は送られません。招待コードで参加する場合や試用招待コードで共有を始める場合は、コードの確認のため入力したコードがCloudflareへ送られます。コードそのものは保存されず、変換した値だけが保存されます。家族共有をお使いの場合は、お店・項目・おすすめ・履歴が共有のための保存場所（Cloudflare）へ送られ、招待コードをお持ちの方と共有されます。写真とスキンは送られません。共有をやめると、この端末からの共有データの送信は止まります。</p>
     </div>
     <p class="note">おつかいメモ バージョン${APP_VERSION}<br>お店タブと項目は、長押しして動かすことで順番を変更できます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
@@ -2125,7 +2176,7 @@ async function exportBackup(){
       delete exportState.settings.familyShareInterestId;
       delete exportState.settings.familyShareInterestRecordedAt;
     }
-    const data={app:"otsukai-memo",version:24,exportedAt:new Date().toISOString(),state:exportState,photos};
+    const data={app:"otsukai-memo",version:25,exportedAt:new Date().toISOString(),state:exportState,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
