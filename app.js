@@ -1,8 +1,8 @@
 "use strict";
-/* おつかいメモ v0.26 - general family sharing is coming soon;
-   one code field starts trial sharing or joins an existing family,
-   and each family has a server-enforced member limit. */
-const APP_VERSION = "0.26";
+/* おつかいメモ v0.27 - clean outlined favourite star, stronger
+   header backing, basket chips fixed above the register button,
+   and a store filter beside the history heading. */
+const APP_VERSION = "0.27";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1239,7 +1239,7 @@ function render(){
   document.querySelectorAll(".size-switch button").forEach(b=>{
     b.classList.toggle("active",b.dataset.size===state.settings.size);
   });
-  renderTabs(); renderSkinDecor(); renderSortBar(); renderList(); renderRecommendations(); renderManualSelector(); renderRegister();
+  renderTabs(); renderSkinDecor(); renderSortBar(); renderList(); renderBasketBar(); renderRecommendations(); renderManualSelector(); renderRegister();
   $("favToggle").textContent="★お気に入り "+(state.settings.showFav?"ON":"OFF");
   $("favToggle").classList.toggle("on",!!state.settings.showFav);
   $("pastToggle").textContent="◷過去購入 "+(state.settings.showPast?"ON":"OFF");
@@ -1399,12 +1399,14 @@ function itemRow(item){
   if(urgent) row.classList.add("urgent-deadline");
   const deadlineHtml=item.deadline
     ? `<span class="item-deadline${urgent?" urgent":""}">${esc(deadlineLabel(item.deadline))}</span>` : "";
-  /* v0.14: star at the item's left, no よく使う text; a rounded
-     SVG star that glows slightly when ON. */
+  /* v0.27: star at the item's left, no よく使う text. A clean,
+     precise five-pointed star with a clear outline: gold fill with
+     a deep-orange outline when ON, pale fill with a grey-green
+     outline when OFF. The press-moment light leak is unchanged. */
   row.innerHTML=`
     ${canSort?`<input type="checkbox" class="sort-check" ${sortChecked?"checked":""} aria-label="${esc(item.name)}を仕分け対象にする">`:""}
     <button type="button" class="star-btn ${fav?"on":""}" aria-label="よく買うもの" aria-pressed="${fav}">
-      <svg class="star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9z" fill="${fav?"currentColor":"none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <svg class="star-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,1.7 14.44,8.64 21.8,8.82 15.95,13.28 18.05,20.33 12,16.15 5.95,20.33 8.05,13.28 2.2,8.82 9.56,8.64" fill="${fav?"#f6b73c":"#ffffff"}" stroke="${fav?"#b96a00":"#7d8f83"}" stroke-width="1.6" stroke-linejoin="round"/></svg>
     </button>
     <span class="item-name" role="button" aria-label="${esc(item.name)}を編集">${esc(item.name)}${deadlineHtml}</span>
     <span class="row-controls">
@@ -1583,7 +1585,7 @@ function wireItemDrag(row,item){
   row.addEventListener("pointerup",finish);
   row.addEventListener("pointercancel",cancelDrag);
 }
-function basketChipsEl(basket){
+function basketChipsEl(basket,{showStore=false}={}){
   const chips=document.createElement("div");
   chips.className="basket-chips";
   for(const item of basket){
@@ -1592,7 +1594,7 @@ function basketChipsEl(basket){
     chip.className="basket-chip"+(item.id===justBasketedId?" chip-pop-in":"");
     chip.dataset.itemId=item.id;
     chip.setAttribute("aria-label",item.name+"の詳細を見る");
-    chip.innerHTML=`<span class="basket-chip-cart">${cartSvg("basket-chip-svg")}</span><span class="basket-chip-name">${esc(item.name)}</span>${item.qty>1?`<span class="basket-chip-qty">×${item.qty}</span>`:""}`;
+    chip.innerHTML=`<span class="basket-chip-cart">${cartSvg("basket-chip-svg")}</span><span class="basket-chip-name">${esc(item.name)}</span>${showStore?`<span class="basket-chip-store">${esc(storeById(item.storeId).name)}</span>`:""}${item.qty>1?`<span class="basket-chip-qty">×${item.qty}</span>`:""}`;
     chip.addEventListener("click",()=>openBasketDetail(item));
     chips.appendChild(chip);
   }
@@ -1611,7 +1613,7 @@ function renderList(){
     for(const store of state.stores){
       const remaining=remainingOf(store.id);
       const basket=basketOf(store.id);
-      if(!remaining.length && !basket.length) continue;
+      if(!remaining.length) continue;
       any=true;
       const type=typeOf(store);
       const head=document.createElement("div");
@@ -1621,15 +1623,11 @@ function renderList(){
       head.innerHTML=`<span class="overview-group-icon" style="color:${(ICON_COLORS[storeIcon(store)]||{}).ink||type.ink}">${iconSvg(storeIcon(store),"tab-svg",true)}</span><span>${esc(store.name)}</span><span class="overview-group-count">残り${remaining.length}点${basket.length?"・かご"+basket.length+"点":""}</span>`;
       list.appendChild(head);
       for(const item of remaining) list.appendChild(itemRow(item));
-      if(basket.length){
-        const divider=document.createElement("div");
-        divider.className="basket-divider"; divider.textContent="かごの中（"+basket.length+"点）";
-        list.appendChild(divider);
-        list.appendChild(basketChipsEl(basket));
-      }
     }
     if(!any){
-      list.innerHTML=`<div class="empty-note">まだ何も入っていないよ。<br>丸い＋ボタンから入れてね。</div>`;
+      list.innerHTML=state.items.some(i=>i.inBasket)
+        ? `<div class="empty-note">残りはないよ。<br>かごの中は下のレジ通過ボタンの上にあるよ。</div>`
+        : `<div class="empty-note">まだ何も入っていないよ。<br>丸い＋ボタンから入れてね。</div>`;
     }
     return;
   }
@@ -1637,14 +1635,33 @@ function renderList(){
   const basket=basketOf(storeId);
   if(!remaining.length && !basket.length){
     list.innerHTML=`<div class="empty-note">まだ何も入っていないよ。<br>下の手入力か、丸い＋ボタンから入れてね。</div>`;
+  }else if(!remaining.length){
+    list.innerHTML=`<div class="empty-note">残りはないよ。<br>かごの中は下のレジ通過ボタンの上にあるよ。</div>`;
   }
   for(const item of remaining) list.appendChild(itemRow(item));
-  if(basket.length){
-    const divider=document.createElement("div");
-    divider.className="basket-divider"; divider.textContent="かごの中（"+basket.length+"点）";
-    list.appendChild(divider);
-    list.appendChild(basketChipsEl(basket));
-  }
+}
+/* v0.27: basket contents sit in a fixed bar directly above the
+   register button (outside the scrolling list and outside the
+   swipe-moving tab content). Empty basket = bar hidden, no space.
+   Chips scroll sideways in one row so the bar height never grows.
+   On the overview tab every store's basket items are shown with
+   their store name; the register pass already covers all stores. */
+function renderBasketBar(){
+  const bar=$("basketBar");
+  const storeId=state.settings.selectedStoreId;
+  const overview=isOverview(storeId);
+  const basket=overview
+    ? state.stores.flatMap(store=>basketOf(store.id))
+    : basketOf(storeId);
+  document.body.classList.toggle("basket-visible",basket.length>0);
+  if(!basket.length){ bar.hidden=true; bar.innerHTML=""; return; }
+  bar.hidden=false;
+  bar.innerHTML="";
+  const label=document.createElement("div");
+  label.className="basket-bar-label";
+  label.textContent="かごの中（"+basket.length+"点）";
+  bar.appendChild(label);
+  bar.appendChild(basketChipsEl(basket,{showStore:overview}));
 }
 async function openBasketDetail(item){
   const store=storeById(item.storeId);
@@ -1847,6 +1864,11 @@ function historyDateLabel(dateStr){
 }
 function openHistory({period="今日"}={}){
   let viewPeriod=HISTORY_PERIODS.includes(period)?period:"今日";
+  /* v0.27: store filter beside the 履歴 heading. Opening from a
+     store tab starts on that store; opening from the overview tab
+     starts on すべて (all stores grouped by date, as before). */
+  let viewStoreId=isOverview(state.settings.selectedStoreId)
+    ? "all" : state.settings.selectedStoreId;
   openSheet("履歴",`
     <div class="history-period-row" role="group" aria-label="履歴の期間">
       ${HISTORY_PERIODS.map(name=>
@@ -1855,18 +1877,31 @@ function openHistory({period="今日"}={}){
     <div id="historyList"></div>
     <p class="note">項目をタップすると、買い物リストに戻るよ。</p>`,
     null,"history");
+  const storeSelect=document.createElement("select");
+  storeSelect.id="historyStoreSelect";
+  storeSelect.className="history-store-select";
+  storeSelect.setAttribute("aria-label","履歴のお店を選ぶ");
+  storeSelect.innerHTML=`<option value="all">すべて</option>`+
+    state.stores.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  storeSelect.value=viewStoreId;
+  $("sheetClose").before(storeSelect);
+  storeSelect.addEventListener("change",()=>{viewStoreId=storeSelect.value;draw();});
   const draw=()=>{
     document.querySelectorAll(".history-period-btn").forEach(btn=>{
       btn.classList.toggle("selected",btn.dataset.period===viewPeriod);
       btn.setAttribute("aria-pressed",String(btn.dataset.period===viewPeriod));
     });
     const wrap=$("historyList"); if(!wrap) return;
-    /* v0.12: grouped by date across all stores, newest first. */
+    /* Grouped by date, newest first. すべて keeps the v0.12
+       all-stores view; a chosen store shows only that store.
+       The period filter combines with the store filter. */
     let rows=[...state.history];
+    if(viewStoreId!=="all") rows=rows.filter(h=>h.storeId===viewStoreId);
     if(viewPeriod!=="全部") rows=rows.filter(h=>historyGroup(h.date)===viewPeriod);
     rows.sort((a,b)=>new Date(b.date)-new Date(a.date));
     if(!rows.length){
-      wrap.innerHTML=`<div class="empty-note">${viewPeriod==="全部"?"履歴はまだないよ。":viewPeriod+"の履歴はないよ。"}</div>`; return;
+      const storeName=viewStoreId==="all"?"":storeById(viewStoreId).name+"の";
+      wrap.innerHTML=`<div class="empty-note">${viewPeriod==="全部"?storeName+"履歴はまだないよ。":storeName+viewPeriod+"の履歴はないよ。"}</div>`; return;
     }
     wrap.innerHTML="";
     let lastDay="";
@@ -1985,6 +2020,8 @@ function registerPass(){
 /* ---------- sheets ---------- */
 let sheetOnClose=null;
 function openSheet(title,html,onClose=null,kind=""){
+  const staleSelect=$("historyStoreSelect");
+  if(staleSelect) staleSelect.remove();
   if($("sheet").dataset.kind!==kind) $("sheet").scrollTop=0;
   $("sheetTitle").textContent=title;
   $("sheetBody").innerHTML=html;
@@ -1998,6 +2035,8 @@ function openSheet(title,html,onClose=null,kind=""){
   sheetOnClose=onClose;
 }
 function closeSheet(){
+  const staleSelect=$("historyStoreSelect");
+  if(staleSelect) staleSelect.remove();
   $("sheetBackdrop").hidden=true;
   document.body.classList.remove("sheet-open");
   $("sheet").style.transform=""; $("sheet").style.opacity="";
@@ -2299,7 +2338,7 @@ async function exportBackup(){
       delete exportState.settings.familyShareInterestId;
       delete exportState.settings.familyShareInterestRecordedAt;
     }
-    const data={app:"otsukai-memo",version:26,exportedAt:new Date().toISOString(),state:exportState,photos};
+    const data={app:"otsukai-memo",version:27,exportedAt:new Date().toISOString(),state:exportState,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;

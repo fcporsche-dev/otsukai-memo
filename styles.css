@@ -1539,3 +1539,86 @@ body[data-skin="ghost"]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%
 .family-share-subheading{font-size:14px;font-weight:800;color:var(--ink);margin:0 0 6px}
 .family-share-member-count{font-weight:800;color:var(--ink)}
 .family-share-join input{min-width:0}
+
+/* ===== v0.27 ===== */
+/* 2. Header backing clearly stronger on every skin, so the logo,
+   remaining count and settings button never sink into a pattern or
+   character background. Pattern skins were a faint white veil and
+   paid character skins fainter still; both now match this. */
+.topbar{
+  background:rgba(255,255,255,.9);
+  border:1px solid rgba(51,65,58,.1);
+  border-radius:16px;
+  padding:4px 8px 6px;
+  box-shadow:0 2px 10px rgba(60,90,60,.1);
+}
+body.pattern-skin .topbar{background:rgba(255,255,255,.92)}
+body[data-skin="monster"] .topbar,body[data-skin="robot"] .topbar,
+body[data-skin="ghost"] .topbar,body[data-skin="sheep"] .topbar,
+body[data-skin="baby"] .topbar,body[data-skin="chick"] .topbar{
+  background:rgba(255,255,255,.9);
+}
+/* 3. Basket bar: fixed directly above the register button, outside
+   the scrolling list. One chip row that scrolls sideways, so many
+   basket items never grow the bar or cover the bottom buttons. */
+.basket-bar{
+  flex:0 0 auto;min-width:0;
+  background:rgba(255,255,255,.55);
+  border:1px solid rgba(51,65,58,.1);
+  border-radius:16px;
+  padding:6px 8px 8px;
+}
+.basket-bar[hidden]{display:none!important}
+.basket-bar-label{
+  font-size:12px;font-weight:800;color:var(--panel-ink);
+  padding:0 2px 4px;
+}
+.basket-bar .basket-chips{
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  background:none;border:none;border-radius:0;padding:1px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.basket-bar .basket-chips::-webkit-scrollbar{display:none}
+.basket-bar .basket-chip{flex:0 0 auto}
+.basket-chip-store{flex:0 0 auto;color:var(--muted);font-size:11px;font-weight:700}
+/* The round + button rises clear of the basket bar while it shows. */
+body.basket-visible .add-item-fab{
+  bottom:calc(140px + env(safe-area-inset-bottom));
+}
+@media (max-height:620px){
+  body.basket-visible .add-item-fab{
+    bottom:calc(132px + env(safe-area-inset-bottom));
+  }
+}
+/* 4. Store filter beside the history heading. */
+.history-store-select{
+  flex:0 1 auto;min-width:0;max-width:46%;
+  border:1px solid var(--line);border-radius:999px;
+  background:#fff;color:var(--ink);
+  font-size:13px;font-weight:800;
+  padding:7px 8px;margin-left:auto;
+}
+/* 5. Chick skin background pattern: eggs over a pale yellow check,
+   on the outer background only like the other character skins.
+   The tab panel keeps the store colour and faint silhouette, and
+   item rows stay white/readable. */
+body[data-skin="chick"]{
+  background-color:var(--page);
+  background-image:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27190%27%20height%3D%27190%27%20viewBox%3D%270%200%20190%20190%27%3E%3Cg%20transform%3D%27translate%2840%2048%29%20rotate%28-10%29%27%20opacity%3D%27.9%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%272.5%27/%3E%3Ccircle%20cx%3D%270%27%20cy%3D%276%27%20r%3D%277.5%27%20fill%3D%27%23f6b73c%27%20opacity%3D%27.85%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28140%20128%29%20rotate%2812%29%20scale%28.85%29%27%20opacity%3D%27.9%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%272.5%27/%3E%3Cpath%20d%3D%27M-16%20-4l6%206%205-7%206%207%205-6%206%205%27%20fill%3D%27none%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%272.5%27%20stroke-linejoin%3D%27round%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28152%2034%29%20rotate%288%29%20scale%28.55%29%27%20opacity%3D%27.8%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%270%27%20cy%3D%276%27%20r%3D%277.5%27%20fill%3D%27%23f6b73c%27%20opacity%3D%27.85%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2848%20152%29%20rotate%28-6%29%20scale%28.6%29%27%20opacity%3D%27.8%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%273%27/%3E%3C/g%3E%3Ccircle%20cx%3D%2798%27%20cy%3D%2778%27%20r%3D%273%27%20fill%3D%27%23e8a13a%27%20opacity%3D%27.45%27/%3E%3Ccircle%20cx%3D%2788%27%20cy%3D%27168%27%20r%3D%272.6%27%20fill%3D%27%23e8a13a%27%20opacity%3D%27.45%27/%3E%3Ccircle%20cx%3D%27176%27%20cy%3D%2784%27%20r%3D%272.6%27%20fill%3D%27%23e8a13a%27%20opacity%3D%27.45%27/%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg,rgba(246,183,60,.17) 0 18px,transparent 18px 36px),
+    repeating-linear-gradient(90deg,rgba(246,183,60,.17) 0 18px,transparent 18px 36px);
+  background-size:190px 190px,auto,auto;
+  background-repeat:repeat;
+}
+body[data-skin="chick"] .app{padding-left:12px;padding-right:12px}
+body[data-skin="chick"] .item-row{background:rgba(255,255,255,.97)}
+.skin-btn[data-skin="chick"]{
+  background-color:var(--skin-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27190%27%20height%3D%27190%27%20viewBox%3D%270%200%20190%20190%27%3E%3Cg%20transform%3D%27translate%2840%2048%29%20rotate%28-10%29%27%20opacity%3D%27.9%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%272.5%27/%3E%3Ccircle%20cx%3D%270%27%20cy%3D%276%27%20r%3D%277.5%27%20fill%3D%27%23f6b73c%27%20opacity%3D%27.85%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28140%20128%29%20rotate%2812%29%20scale%28.85%29%27%20opacity%3D%27.9%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%272.5%27/%3E%3Cpath%20d%3D%27M-16%20-4l6%206%205-7%206%207%205-6%206%205%27%20fill%3D%27none%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%272.5%27%20stroke-linejoin%3D%27round%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28152%2034%29%20rotate%288%29%20scale%28.55%29%27%20opacity%3D%27.8%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%270%27%20cy%3D%276%27%20r%3D%277.5%27%20fill%3D%27%23f6b73c%27%20opacity%3D%27.85%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2848%20152%29%20rotate%28-6%29%20scale%28.6%29%27%20opacity%3D%27.8%27%3E%3Cellipse%20cx%3D%270%27%20cy%3D%270%27%20rx%3D%2717%27%20ry%3D%2722%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23e3bd63%27%20stroke-width%3D%273%27/%3E%3C/g%3E%3Ccircle%20cx%3D%2798%27%20cy%3D%2778%27%20r%3D%273%27%20fill%3D%27%23e8a13a%27%20opacity%3D%27.45%27/%3E%3Ccircle%20cx%3D%2788%27%20cy%3D%27168%27%20r%3D%272.6%27%20fill%3D%27%23e8a13a%27%20opacity%3D%27.45%27/%3E%3Ccircle%20cx%3D%27176%27%20cy%3D%2784%27%20r%3D%272.6%27%20fill%3D%27%23e8a13a%27%20opacity%3D%27.45%27/%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg,rgba(246,183,60,.22) 0 9px,transparent 9px 18px),
+    repeating-linear-gradient(90deg,rgba(246,183,60,.22) 0 9px,transparent 9px 18px);
+  background-size:82px 82px,auto,auto;
+  background-position:-10px -12px,0 0,0 0;
+}

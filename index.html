@@ -93,6 +93,12 @@
     </div>
     </div>
 
+    <!-- v0.27: basket chips live in a fixed bar directly above the
+         register button, outside the scrolling item list and outside
+         the swipe-moving tab content. Hidden while the basket is
+         empty so it takes no space. -->
+    <section id="basketBar" class="basket-bar" aria-label="かごの中" hidden></section>
+
     <div class="register-row">
       <button id="registerBtn" class="register-btn" type="button" disabled>かご0点・レジ通過！</button>
       <button id="todayHistoryBtn" class="today-history-btn" type="button">◷ 履歴<span id="todayBadge" class="badge" hidden></span></button>
