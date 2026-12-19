@@ -1,6 +1,7 @@
 "use strict";
-/* おつかいメモ v0.23 - family sharing trial via Cloudflare Worker.
-   Without sharing, data stays on this device only. */
+/* おつかいメモ v0.24 - general family sharing is coming soon;
+   existing shared families keep syncing via Cloudflare Worker. */
+const APP_VERSION = "0.24";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -431,7 +432,7 @@ function seedState(){
   const favorites = [];
   return {
     version:0,stores,items:[],favorites,history:[],
-    settings:{size:"medium",showFav:true,showPast:true,skin:"chick",selectedStoreId:stores[1].id,recCollapsed:false,familyShare:null,lastAddMethod:"manual"},
+    settings:{size:"medium",showFav:true,showPast:true,skin:"chick",selectedStoreId:stores[1].id,recCollapsed:false,familyShare:null,familyShareInterestId:null,familyShareInterestRecordedAt:null,lastAddMethod:"manual"},
     orderSeq:1,basketSeq:1,
   };
 }
@@ -461,6 +462,16 @@ function loadState(){
     parsed.settings.familyShare=(fs && typeof fs.code==="string" && fs.code.length>=16
       && Number.isInteger(fs.revision) && fs.revision>=1)
       ? {code:fs.code,revision:fs.revision,dirty:!!fs.dirty} : null;
+    /* v0.24: anonymous one-per-device interest record. The random
+       device identifier stays on this device; only its hash is kept
+       by the Worker. A malformed value is discarded. */
+    const interestId=parsed.settings.familyShareInterestId;
+    parsed.settings.familyShareInterestId=
+      (typeof interestId==="string" && /^[A-Za-z0-9_-]{16,128}$/.test(interestId)) ? interestId : null;
+    const interestRecordedAt=parsed.settings.familyShareInterestRecordedAt;
+    parsed.settings.familyShareInterestRecordedAt=
+      (typeof interestRecordedAt==="string" && !Number.isNaN(Date.parse(interestRecordedAt)))
+        ? interestRecordedAt : null;
     delete parsed.settings.familyShareInterestAt;
     if(parsed.settings.lastAddMethod!=="recommendation") parsed.settings.lastAddMethod="manual";
     if(!parsed.stores.some(s=>s.id===parsed.settings.selectedStoreId) && !isOverview(parsed.settings.selectedStoreId)){
@@ -544,7 +555,7 @@ function showToast(text,ms=1000){
 }
 
 
-/* ---------- family sharing (v0.23, trial) ----------
+/* ---------- family sharing (v0.23 trial; v0.24 coming soon) ----------
    Invite-code sharing through a Cloudflare Worker + D1.
    Shared: stores, items, favorites (recommendations), history.
    Device-only: photos, skin, display settings, selected tab.
@@ -559,6 +570,8 @@ let syncPushTimer = null;
 let syncStatus = "idle"; /* idle | syncing | ok | error */
 let syncErrorText = "";
 let lastSyncedAt = null;
+let familyShareInterestBusy = false;
+let familyShareInterestStatusText = "";
 
 const sharing = () => state.settings.familyShare || null;
 function sharedStateOf(src){
@@ -782,6 +795,9 @@ async function syncNow(){
   }
 }
 async function createFamilyShare(){
+  /* v0.24: new general sharing is closed while it is coming soon.
+     Devices already sharing never call this; their sync continues. */
+  if(!sharing()){ showToast("家族共有は準備中です",3000); return; }
   if(syncBusy) return;
   if(!confirm("今この端末にあるお店・項目・おすすめ・履歴を、家族共有の保存場所へ送って共有を始めますか？写真とスキンは送られません。")) return;
   syncBusy=true; setSyncStatus("syncing");
@@ -807,6 +823,7 @@ async function createFamilyShare(){
   }
 }
 async function joinFamilyShare(codeRaw){
+  if(!sharing()){ showToast("家族共有は準備中です",3000); return; }
   if(syncBusy) return;
   const code=String(codeRaw||"").trim().toUpperCase();
   if(code.replace(/[^0-9A-Z]/g,"").length<16){
@@ -839,6 +856,70 @@ async function joinFamilyShare(codeRaw){
     const el=$("familyShareStatus"); if(el) el.textContent=familyShareStatusText();
   }
 }
+
+function ensureFamilyShareInterestId(){
+  const existing=state.settings.familyShareInterestId;
+  if(typeof existing==="string" && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing;
+  let id="";
+  try{
+    if(window.crypto && typeof crypto.randomUUID==="function") id=crypto.randomUUID();
+  }catch(e){}
+  if(!id){
+    const bytes=new Uint8Array(24);
+    if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for(let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+    id=[...bytes].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  state.settings.familyShareInterestId=id;
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+  return id;
+}
+function paintFamilyShareInterest(){
+  const btn=$("familyShareInterestBtn");
+  const status=$("familyShareInterestStatus");
+  const recorded=!!state.settings.familyShareInterestRecordedAt;
+  if(btn){
+    btn.disabled=recorded || familyShareInterestBusy;
+    btn.textContent=recorded ? "記録しました"
+      : familyShareInterestBusy ? "送信しています…" : "家族共有が欲しい";
+  }
+  if(status){
+    status.textContent=recorded
+      ? "ご希望を記録しました。ありがとうございます。"
+      : familyShareInterestStatusText;
+  }
+}
+async function submitFamilyShareInterest(){
+  if(sharing() || familyShareInterestBusy
+     || state.settings.familyShareInterestRecordedAt) return;
+  familyShareInterestBusy=true;
+  familyShareInterestStatusText="";
+  paintFamilyShareInterest();
+  try{
+    const deviceId=ensureFamilyShareInterestId();
+    const res=await fetch(SHARE_API+"/api/family-share-interest",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({deviceId,appVersion:APP_VERSION}),
+    });
+    let body=null;
+    try{ body=await res.json(); }catch(e){}
+    if(!res.ok || !body || body.ok!==true || body.recorded!==true){
+      throw new Error("interest_failed_"+res.status);
+    }
+    state.settings.familyShareInterestRecordedAt=new Date().toISOString();
+    familyShareInterestStatusText="";
+    try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+    showToast("家族共有のご希望を記録しました",2500);
+  }catch(e){
+    familyShareInterestStatusText=
+      "送信できませんでした。通信状態をご確認のうえ、もう一度お試しください。";
+    showToast("送信できませんでした。もう一度お試しください",3500);
+  }finally{
+    familyShareInterestBusy=false;
+    paintFamilyShareInterest();
+  }
+}
 function leaveFamilyShare(){
   if(!confirm("この端末での家族共有をやめますか？今のリストはこの端末に残りますが、相手の変更は届かなくなり、こちらの変更も送られなくなります。")) return;
   clearTimeout(syncPushTimer);
@@ -853,14 +934,11 @@ function leaveFamilyShare(){
 function familyShareSectionHtml(){
   const fs=sharing();
   if(!fs){
-    return `<p class="note">ご夫婦・ご家族で同じお店・項目・おすすめ・履歴をご覧いただけます（お試し版です）。写真とスキンは端末ごとにそのままです。</p>
-      <button type="button" class="primary-btn" id="familyShareCreateBtn">家族共有を始める</button>
-      <p class="note">すでに招待コードをお持ちの場合は、こちらへ入力してください。参加すると、この端末のリストは共有リストの内容に置き換わります。</p>
-      <div class="family-share-join">
-        <input id="familyShareCodeInput" type="text" placeholder="招待コードを入力" autocomplete="off" autocapitalize="characters" aria-label="招待コード">
-        <button type="button" class="sub-btn" id="familyShareJoinBtn">参加する</button>
-      </div>
-      <p class="note" id="familyShareStatus"></p>`;
+    const recorded=!!state.settings.familyShareInterestRecordedAt;
+    return `<p class="note">家族共有は現在準備中です。ご夫婦・ご家族で同じお店・項目・おすすめ・履歴をご覧いただける機能を予定しています。写真とスキンは端末ごとにそのままです。</p>
+      <p class="note">ご希望の場合は、下のボタンを1度だけ押してください。重複を防ぐための匿名の識別子とアプリのバージョンだけを送信し、お名前・メールアドレス・お買い物の内容・写真は送信しません。</p>
+      <button type="button" class="primary-btn" id="familyShareInterestBtn" ${recorded?"disabled":""}>${recorded?"記録しました":"家族共有が欲しい"}</button>
+      <p class="note" id="familyShareInterestStatus" aria-live="polite">${recorded?"ご希望を記録しました。ありがとうございます。":esc(familyShareInterestStatusText)}</p>`;
   }
   return `<p class="note">家族共有中です。変更は自動的に同期されます（画面を開いている間、数秒ごとに確認します）。</p>
     <label class="field">招待コード
@@ -877,10 +955,9 @@ function familyShareSectionHtml(){
     </div>`;
 }
 function wireFamilyShareSection(){
-  const createBtn=$("familyShareCreateBtn");
-  if(createBtn) createBtn.addEventListener("click",createFamilyShare);
-  const joinBtn=$("familyShareJoinBtn");
-  if(joinBtn) joinBtn.addEventListener("click",()=>joinFamilyShare($("familyShareCodeInput")?.value));
+  const interestBtn=$("familyShareInterestBtn");
+  if(interestBtn) interestBtn.addEventListener("click",submitFamilyShareInterest);
+  paintFamilyShareInterest();
   const copyBtn=$("familyShareCopyBtn");
   if(copyBtn) copyBtn.addEventListener("click",async()=>{
     const input=$("familyShareCode");
@@ -1921,9 +1998,9 @@ function openSettings(){
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
     <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
-      <p class="note">家族共有をお使いでない間は、お買い物のリストや写真などの保存データはこの端末の中だけに保存され、外部へ送信されることはありません。家族共有を始めると、お店・項目・おすすめ・履歴が、共有のための保存場所（Cloudflare）へ送られ、招待コードをお持ちの方と共有されます。写真とスキンは送られません。共有をやめると、この端末からの送信は止まります。</p>
+      <p class="note">家族共有をお使いでない間は、お買い物のリストや写真は外部へ送信されません。「家族共有が欲しい」ボタンを押した場合だけ、重複を防ぐための匿名の識別子、押した日時、アプリのバージョンが集計のためCloudflareへ送られます。お名前・メールアドレス・お買い物の内容・写真は送られません。すでに家族共有をお使いの場合は、お店・項目・おすすめ・履歴が共有のための保存場所（Cloudflare）へ送られ、招待コードをお持ちの方と共有されます。写真とスキンは送られません。共有をやめると、この端末からの共有データの送信は止まります。</p>
     </div>
-    <p class="note">おつかいメモ バージョン0.23<br>お店タブと項目は、長押しして動かすことで順番を変更できます。</p>`,null,"settings");
+    <p class="note">おつかいメモ バージョン${APP_VERSION}<br>お店タブと項目は、長押しして動かすことで順番を変更できます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
   wireFamilyShareSection();
   $("exportBackupBtn").addEventListener("click",exportBackup);
@@ -2041,9 +2118,14 @@ async function exportBackup(){
       photos=Object.fromEntries(photoCache.entries());
     }
     const exportState=JSON.parse(JSON.stringify(state));
-    /* Never put the invite code in a backup file. */
-    if(exportState.settings) delete exportState.settings.familyShare;
-    const data={app:"otsukai-memo",version:23,exportedAt:new Date().toISOString(),state:exportState,photos};
+    /* Never put the invite code or the anonymous interest
+       identifier in a backup file: both belong to this device. */
+    if(exportState.settings){
+      delete exportState.settings.familyShare;
+      delete exportState.settings.familyShareInterestId;
+      delete exportState.settings.familyShareInterestRecordedAt;
+    }
+    const data={app:"otsukai-memo",version:24,exportedAt:new Date().toISOString(),state:exportState,photos};
     const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
     const name="otsukai-memo-backup-"+new Date().toISOString().slice(0,10)+".json";
     let shared=false;
@@ -2094,6 +2176,11 @@ async function importBackup(file){
        restored list is then pushed as a local change. */
     next.settings.familyShare=state.settings.familyShare
       ? {...state.settings.familyShare,dirty:true} : null;
+    /* The interest record is one-per-device, so a restore keeps
+       this device's identifier/record and ignores any in the file. */
+    next.settings.familyShareInterestId=state.settings.familyShareInterestId||null;
+    next.settings.familyShareInterestRecordedAt=
+      state.settings.familyShareInterestRecordedAt||null;
     delete next.settings.familyShareInterestAt;
     if(!next.stores.some(x=>x.id===next.settings.selectedStoreId) && !isOverview(next.settings.selectedStoreId))
       next.settings.selectedStoreId=next.stores[1]?.id||next.stores[0].id;
