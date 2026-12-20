@@ -2,7 +2,7 @@
 /* おつかいメモ v0.30 - new basket icon (green background, white
    basket, logo band) and a personal-information line at the top
    of the data-handling section. */
-const APP_VERSION = "0.31";
+const APP_VERSION = "0.32";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -96,7 +96,7 @@ const isOverview = (id) => id===OVERVIEW_ID;
 const tabOrderIds = () => [OVERVIEW_ID, ...state.stores.map(s=>s.id)];
 const SKINS = {
   green:{label:"みどり",page:"#d8f3dc",panel:"#a9dfb8",accent:"#e85d04",button:"#2b9348",buttonDark:"#1b6b34"},
-  sakura:{label:"さくら",page:"#ffd6e0",panel:"#ffb3c6",accent:"#d6336c",button:"#e64980",buttonDark:"#b51f57"},
+  momo:{label:"もも",page:"#ffd6e0",panel:"#ffb3c6",accent:"#d6336c",button:"#e64980",buttonDark:"#b51f57"},
   sky:{label:"そら",page:"#cfe8ff",panel:"#8ec9f7",accent:"#1971c2",button:"#228be6",buttonDark:"#14639f"},
   yellow:{label:"きいろ",page:"#fff0b3",panel:"#ffd95e",accent:"#d9480f",button:"#f08c00",buttonDark:"#c25e00"},
   monster:{label:"怪獣",page:"#c8f4cf",panel:"#7fe08f",character:"monster",accent:"#0b7285",button:"#0ca678",buttonDark:"#087f5b"},
@@ -2271,7 +2271,7 @@ function openSettings(){
     `<div class="skin-group"><div class="skin-group-label">${label}</div><div class="skin-row">${keys.map(k=>skinBtn([k,SKINS[k]])).join("")}</div></div>`;
   openSheet("設定・編集",`
     <div class="field settings-section"><span class="settings-heading">スキン</span>
-      ${skinGroup("シンプル",["green","sakura","sky","yellow"])}
+      ${skinGroup("シンプル",["green","momo","sky","yellow"])}
       ${skinGroup("キャラ",["chick","dog","cat","monster","robot","ghost","sheep","baby"])}
       ${skinGroup("模様",["polka","wagara","check","star","flower","sakura","lemon","nordic"])}
     </div>
