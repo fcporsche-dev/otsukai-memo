@@ -1,8 +1,7 @@
 "use strict";
-/* おつかいメモ v0.27 - clean outlined favourite star, stronger
-   header backing, basket chips fixed above the register button,
-   and a store filter beside the history heading. */
-const APP_VERSION = "0.27";
+/* おつかいメモ v0.28 - dog/cat skins, cuter sheep, fixed + button
+   with wrapping basket chips, and simpler settings wording. */
+const APP_VERSION = "0.28";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -106,6 +105,10 @@ const SKINS = {
   /* v0.21: sheep + baby character skins (original designs). */
   sheep:{label:"ひつじ",page:"#e3f0fb",panel:"#b7d9f2",character:"sheep",accent:"#e8893a",button:"#4a90c9",buttonDark:"#2f6ea6"},
   baby:{label:"あかちゃん",page:"#fff0e6",panel:"#ffd9c4",character:"baby",accent:"#e86a92",button:"#d95782",buttonDark:"#b53f68"},
+  /* v0.28: dog + cat character skins (original designs; dog eyes
+     are sparkly brown, cat eyes are round black - user choice). */
+  dog:{label:"いぬ",page:"#fff4df",panel:"#f2cf9f",character:"dog",accent:"#d94f45",button:"#b5794b",buttonDark:"#8a5634"},
+  cat:{label:"ねこ",page:"#fff0f3",panel:"#ffd6e0",character:"cat",accent:"#ef8fa5",button:"#d95782",buttonDark:"#b53f68"},
   /* v0.17: pattern skins (no character, like the solid skins, so no
      peeking character and the tab position stays normal). The
      pattern itself is drawn in styles.css from body[data-skin];
@@ -177,10 +180,10 @@ function characterSvg(kind,color,seed=0){
       <circle cx="68" cy="27" r="14"/><circle cx="76" cy="41" r="12"/><circle cx="23" cy="50" r="12"/>
       <circle cx="77" cy="56" r="11"/><circle cx="30" cy="66" r="11"/><circle cx="68" cy="68" r="11"/></g>
       <path d="M31 34q5-6 11-3M52 27q6-5 12-1M25 52q6-3 10 1M66 55q6-3 10 1" fill="none" stroke="#e6d2ae" stroke-width="2.6" stroke-linecap="round"/>`;
-    body=`<ellipse cx="14" cy="47" rx="8" ry="17" transform="rotate(30 14 47)" fill="#e9bda4" stroke="#b98268" stroke-width="2.4"/>
-    <ellipse cx="86" cy="47" rx="8" ry="17" transform="rotate(-30 86 47)" fill="#e9bda4" stroke="#b98268" stroke-width="2.4"/>
-    <ellipse cx="15" cy="49" rx="3.8" ry="11" transform="rotate(30 15 49)" fill="#f4a9b8"/>
-    <ellipse cx="85" cy="49" rx="3.8" ry="11" transform="rotate(-30 85 49)" fill="#f4a9b8"/>
+    body=`<ellipse cx="14" cy="47" rx="8" ry="17" transform="rotate(30 14 47)" fill="#9a7d6b" stroke="#7a5f4f" stroke-width="2.4"/>
+    <ellipse cx="86" cy="47" rx="8" ry="17" transform="rotate(-30 86 47)" fill="#9a7d6b" stroke="#7a5f4f" stroke-width="2.4"/>
+    <ellipse cx="15" cy="49" rx="3.8" ry="11" transform="rotate(30 15 49)" fill="#c9aa94"/>
+    <ellipse cx="85" cy="49" rx="3.8" ry="11" transform="rotate(-30 85 49)" fill="#c9aa94"/>
     ${wool}
     <ellipse cx="50" cy="52" rx="21" ry="22" fill="#ffe8d4" stroke="#d9b28f" stroke-width="1.8"/>
     <g fill="#fffaf0" stroke="#c3a276" stroke-width="2.5">
@@ -192,6 +195,41 @@ function characterSvg(kind,color,seed=0){
     <g transform="translate(70 22) rotate(12)">
       <path d="M0 0L-12-7q-4 7 0 14zM0 0l12-7q4 7 0 14z" fill="#ffd94d" stroke="#d99a1f" stroke-width="2" stroke-linejoin="round"/>
       <circle cx="0" cy="0" r="3.8" fill="#f6c445" stroke="#d99a1f" stroke-width="1.8"/></g>`;
+  }else if(kind==="dog"){
+    /* v0.28: droopy brown ears, forehead patch, sparkly brown
+       eyes (candidate D), muzzle, tongue and a red collar. */
+    body=`<path d="M26 34C12 38 7 59 13 74c3 8 12 8 16-1 4-11 3-28-3-39zM74 34c14 4 19 25 13 40-3 8-12 8-16-1-4-11-3-28 3-39z" fill="#9a6238"/>
+    <path d="M21 47c-4 8-4 17 0 24M79 47c4 8 4 17 0 24" fill="none" stroke="#c98a55" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="50" cy="52" rx="29" ry="30" fill="#f7d9ab"/>
+    <path d="M25 40c3-11 15-18 27-17-1 9-7 16-17 19-6 2-11 1-10-2z" fill="#c98550"/>
+    <ellipse cx="38" cy="51" rx="5" ry="6.2" fill="#7a4a28"/><ellipse cx="62" cy="51" rx="5" ry="6.2" fill="#7a4a28"/>
+    <ellipse cx="38" cy="51.6" rx="2.8" ry="3.8" fill="#2e211a"/><ellipse cx="62" cy="51.6" rx="2.8" ry="3.8" fill="#2e211a"/>
+    <circle cx="39.8" cy="48.6" r="1.8" fill="#fff"/><circle cx="63.8" cy="48.6" r="1.8" fill="#fff"/>
+    <circle cx="36.2" cy="54" r="1" fill="#fff"/><circle cx="60.2" cy="54" r="1" fill="#fff"/>
+    <path d="M33 47q5-4 10 0M57 47q5-4 10 0" fill="none" stroke="#7a5540" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M34 64c3-6 9-9 16-9s13 3 16 9c2 8-6 14-16 14S32 72 34 64z" fill="#fffaf0"/>
+    <path d="M43 59q7-4 14 0q1 6-7 7t-7-7z" fill="#3a2a20"/>
+    <path d="M50 66v3M50 69q-5 5-10 1M50 69q5 5 10 1" fill="none" stroke="#7a5540" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M45 72q5 7 10 0q0 7-5 7t-5-7z" fill="#f49bab"/>
+    <ellipse cx="27" cy="62" rx="5.2" ry="3.8" fill="#f4a7ad"/><ellipse cx="73" cy="62" rx="5.2" ry="3.8" fill="#f4a7ad"/>
+    <path d="M34 78q16 7 32 0l-2 6q-14 5-28 0z" fill="#e4574d"/><circle cx="50" cy="82" r="3.8" fill="#ffd94d" stroke="#c9971c" stroke-width="1.4"/>`;
+  }else if(kind==="cat"){
+    /* v0.28: round face, round black eyes (candidate A), orange
+       patches, whiskers and a pink collar with a bell. */
+    body=`<path d="M29 40L21 17q1-3 4-2l17 12M71 40l8-23q-1-3-4-2L58 27" fill="#f7bd7f" stroke="#df9a55" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M29 34l-4-12 10 7M71 34l4-12-10 7" fill="#f7b8c4"/>
+    <ellipse cx="50" cy="54" rx="30" ry="29" fill="#ffe7c7"/>
+    <path d="M24 43c2-10 12-17 24-17-1 8-6 14-15 17-5 2-10 2-9 0z" fill="#f2a65e"/>
+    <path d="M66 29c7 3 12 9 14 17-6 1-12-2-15-8-2-4-1-8 1-9z" fill="#f7c489"/>
+    <path d="M42 29q1 4 0 7M50 28q1 4 0 7M58 29q-1 4 0 7" fill="none" stroke="#df9a55" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="38" cy="52" rx="5.2" ry="6.4" fill="#3a2a20"/><ellipse cx="62" cy="52" rx="5.2" ry="6.4" fill="#3a2a20"/>
+    <circle cx="39.8" cy="49.6" r="1.9" fill="#fff"/><circle cx="63.8" cy="49.6" r="1.9" fill="#fff"/>
+    <circle cx="36.6" cy="54.8" r=".9" fill="#fff"/><circle cx="60.6" cy="54.8" r=".9" fill="#fff"/>
+    <path d="M46.5 61h7l-3.5 3.8z" fill="#ef8fa5"/>
+    <path d="M50 64.8q-3 4-7.5 1.5M50 64.8q3 4 7.5 1.5" fill="none" stroke="#8a6250" stroke-width="2" stroke-linecap="round"/>
+    <path d="M15 58l14 2M17 67l13-2M85 58l-14 2M83 67l-13-2" stroke="#c4a58e" stroke-width="1.7" stroke-linecap="round"/>
+    <ellipse cx="27" cy="63" rx="5.6" ry="4" fill="#f6a8b8"/><ellipse cx="73" cy="63" rx="5.6" ry="4" fill="#f6a8b8"/>
+    <path d="M35 78q15 7 30 0l-2 6q-13 5-26 0z" fill="#ef8fa5"/><circle cx="50" cy="82" r="4" fill="#ffd94d" stroke="#c9971c" stroke-width="1.4"/>`;
   }else if(kind==="baby"){
     /* v0.22: closer to the approved reference - cream bonnet with
        a pink scalloped lace edge and side flaps, brown hair curl,
@@ -272,7 +310,7 @@ function peekingCharacterSvg(kind,color,genre){
     <circle cx="40" cy="39" r="2.8" fill="${ink}"/><circle cx="62" cy="39" r="2.8" fill="${ink}"/>
     <path d="M36 52h28l-5 8-4.5-5L50 60l-4.5-5L41 60z" fill="#fff"/>${cheeks}${ribbon}`;
   }else if(kind==="sheep"){
-    torsoFill="#fffaf0"; handFill="#c9a186";
+    torsoFill="#fffaf0"; handFill="#9a7d6b";
     /* v0.22: cloud wool + long droopy ears + yellow bow, drawn
        bold enough to read at the 58px peek size. */
     const wool=`<g fill="#fffaf0" stroke="#c3a276" stroke-width="2.8">
@@ -280,10 +318,10 @@ function peekingCharacterSvg(kind,color,genre){
       <circle cx="68" cy="26" r="13"/><circle cx="75" cy="39" r="11"/><circle cx="24" cy="47" r="11"/>
       <circle cx="76" cy="52" r="10"/></g>
       <path d="M32 31q5-5 10-3M53 25q6-4 11-1" fill="none" stroke="#e6d2ae" stroke-width="2.5" stroke-linecap="round"/>`;
-    head=`<ellipse cx="15" cy="44" rx="7.5" ry="16" transform="rotate(30 15 44)" fill="#e9bda4" stroke="#b98268" stroke-width="2.3"/>
-    <ellipse cx="85" cy="44" rx="7.5" ry="16" transform="rotate(-30 85 44)" fill="#e9bda4" stroke="#b98268" stroke-width="2.3"/>
-    <ellipse cx="16" cy="46" rx="3.5" ry="10" transform="rotate(30 16 46)" fill="#f4a9b8"/>
-    <ellipse cx="84" cy="46" rx="3.5" ry="10" transform="rotate(-30 84 46)" fill="#f4a9b8"/>
+    head=`<ellipse cx="15" cy="44" rx="7.5" ry="16" transform="rotate(30 15 44)" fill="#9a7d6b" stroke="#7a5f4f" stroke-width="2.3"/>
+    <ellipse cx="85" cy="44" rx="7.5" ry="16" transform="rotate(-30 85 44)" fill="#9a7d6b" stroke="#7a5f4f" stroke-width="2.3"/>
+    <ellipse cx="16" cy="46" rx="3.5" ry="10" transform="rotate(30 16 46)" fill="#c9aa94"/>
+    <ellipse cx="84" cy="46" rx="3.5" ry="10" transform="rotate(-30 84 46)" fill="#c9aa94"/>
     ${wool}
     <ellipse cx="50" cy="49" rx="20" ry="21" fill="#ffe8d4" stroke="#d9b28f" stroke-width="1.7"/>
     <g fill="#fffaf0" stroke="#c3a276" stroke-width="2.4">
@@ -295,6 +333,39 @@ function peekingCharacterSvg(kind,color,genre){
     <g transform="translate(69 20) rotate(12)">
       <path d="M0 0L-11-6.5q-4 6.5 0 13zM0 0l11-6.5q4 6.5 0 13z" fill="#ffd94d" stroke="#d99a1f" stroke-width="1.9" stroke-linejoin="round"/>
       <circle cx="0" cy="0" r="3.6" fill="#f6c445" stroke="#d99a1f" stroke-width="1.7"/></g>`;
+  }else if(kind==="dog"){
+    torsoFill="#f2cf9f"; handFill="#fff0d6";
+    head=`<path d="M26 23C12 27 7 48 13 63c3 8 12 8 16-1 4-11 3-28-3-39zM74 23c14 4 19 25 13 40-3 8-12 8-16-1-4-11-3-28 3-39z" fill="#9a6238"/>
+    <path d="M21 36c-4 8-4 17 0 24M79 36c4 8 4 17 0 24" fill="none" stroke="#c98a55" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="50" cy="43" rx="29" ry="29" fill="#f7d9ab"/>
+    <path d="M25 31c3-11 15-18 27-17-1 9-7 16-17 19-6 2-11 1-10-2z" fill="#c98550"/>
+    <ellipse cx="38" cy="42" rx="5" ry="6.2" fill="#7a4a28"/><ellipse cx="62" cy="42" rx="5" ry="6.2" fill="#7a4a28"/>
+    <ellipse cx="38" cy="42.6" rx="2.8" ry="3.8" fill="#2e211a"/><ellipse cx="62" cy="42.6" rx="2.8" ry="3.8" fill="#2e211a"/>
+    <circle cx="39.8" cy="39.6" r="1.8" fill="#fff"/><circle cx="63.8" cy="39.6" r="1.8" fill="#fff"/>
+    <circle cx="36.2" cy="45" r="1" fill="#fff"/><circle cx="60.2" cy="45" r="1" fill="#fff"/>
+    <path d="M33 38q5-4 10 0M57 38q5-4 10 0" fill="none" stroke="#7a5540" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M34 55c3-6 9-9 16-9s13 3 16 9c2 8-6 14-16 14S32 63 34 55z" fill="#fffaf0"/>
+    <path d="M43 50q7-4 14 0q1 6-7 7t-7-7z" fill="#3a2a20"/>
+    <path d="M50 57v3M50 60q-5 5-10 1M50 60q5 5 10 1" fill="none" stroke="#7a5540" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M45 63q5 7 10 0q0 7-5 7t-5-7z" fill="#f49bab"/>
+    <ellipse cx="27" cy="53" rx="5.2" ry="3.8" fill="#f4a7ad"/><ellipse cx="73" cy="53" rx="5.2" ry="3.8" fill="#f4a7ad"/>
+    <path d="M34 69q16 7 32 0l-2 6q-14 5-28 0z" fill="#e4574d"/><circle cx="50" cy="73" r="3.8" fill="#ffd94d" stroke="#c9971c" stroke-width="1.4"/>`;
+  }else if(kind==="cat"){
+    torsoFill="#ffd6e0"; handFill="#fff3df";
+    head=`<path d="M29 31L21 8q1-3 4-2l17 12M71 31l8-23q-1-3-4-2L58 18" fill="#f7bd7f" stroke="#df9a55" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M29 25l-4-12 10 7M71 25l4-12-10 7" fill="#f7b8c4"/>
+    <ellipse cx="50" cy="45" rx="30" ry="28" fill="#ffe7c7"/>
+    <path d="M24 34c2-10 12-17 24-17-1 8-6 14-15 17-5 2-10 2-9 0z" fill="#f2a65e"/>
+    <path d="M66 20c7 3 12 9 14 17-6 1-12-2-15-8-2-4-1-8 1-9z" fill="#f7c489"/>
+    <path d="M42 20q1 4 0 7M50 19q1 4 0 7M58 20q-1 4 0 7" fill="none" stroke="#df9a55" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="38" cy="43" rx="5.2" ry="6.4" fill="#3a2a20"/><ellipse cx="62" cy="43" rx="5.2" ry="6.4" fill="#3a2a20"/>
+    <circle cx="39.8" cy="40.6" r="1.9" fill="#fff"/><circle cx="63.8" cy="40.6" r="1.9" fill="#fff"/>
+    <circle cx="36.6" cy="45.8" r=".9" fill="#fff"/><circle cx="60.6" cy="45.8" r=".9" fill="#fff"/>
+    <path d="M46.5 52h7l-3.5 3.8z" fill="#ef8fa5"/>
+    <path d="M50 55.8q-3 4-7.5 1.5M50 55.8q3 4 7.5 1.5" fill="none" stroke="#8a6250" stroke-width="2" stroke-linecap="round"/>
+    <path d="M15 49l14 2M17 58l13-2M85 49l-14 2M83 58l-13-2" stroke="#c4a58e" stroke-width="1.7" stroke-linecap="round"/>
+    <ellipse cx="27" cy="54" rx="5.6" ry="4" fill="#f6a8b8"/><ellipse cx="73" cy="54" rx="5.6" ry="4" fill="#f6a8b8"/>
+    <path d="M35 69q15 7 30 0l-2 6q-13 5-26 0z" fill="#ef8fa5"/><circle cx="50" cy="73" r="4" fill="#ffd94d" stroke="#c9971c" stroke-width="1.4"/>`;
   }else if(kind==="baby"){
     torsoFill="#ffd3e2";
     /* v0.22: cream bonnet, pink lace scallops, curl, bib collar. */
@@ -340,7 +411,7 @@ function peekingCharacterSvg(kind,color,genre){
   return `<svg viewBox="0 0 100 78" aria-hidden="true">
     <path d="M27 78c1-13 11-20 23-20s22 7 23 20z" fill="${torsoFill}"/>
     ${head}
-    ${(kind==="sheep"||kind==="baby")
+    ${(kind==="sheep"||kind==="baby"||kind==="dog"||kind==="cat")
       ? `<g transform="translate(14 3) scale(.8)">${props[pose.prop]||props.basket}</g>`
       : (props[pose.prop]||props.basket)}
     <path d="M24 66q-6 4-6 10" fill="none" stroke="${handFill}" stroke-width="7" stroke-linecap="round"/>
@@ -392,6 +463,8 @@ function renderSkinDecor(){
     : skin.character==="chick" ? ["#ffd94d","#ffe27a","#ffc93c","#fff0a8"]
     : skin.character==="sheep" ? ["#ffeecf","#fdf3e3","#ffffff","#f7ead2"]
     : skin.character==="baby" ? ["#ffe3d3","#ffd9e6","#fff0e6","#ffe9d9"]
+    : skin.character==="dog" ? ["#f2cf9f","#f7d9ab","#fff0d6","#eec48d"]
+    : skin.character==="cat" ? ["#ffd6e0","#ffe7c7","#fff0f3","#f7c489"]
     : ["#ffffff","#e6ddf5","#d9ecf7","#fde8ee"];
   /* v0.12: large faint silhouette behind the item list. */
   if(sil) sil.innerHTML=characterSvg(skin.character,colors[0],0);
@@ -885,7 +958,7 @@ async function createFamilyShare(trialCodeRaw){
   if(trialCode.replace(/[^0-9A-Z]/g,"").length<24){
     showToast("試用招待コードをご確認ください",3000); return;
   }
-  if(!confirm("試用コードを使って家族共有を始めます。この端末のリストが共有リストになります。今この端末にあるお店・項目・おすすめ・履歴がCloudflareの保存場所へ送られます。写真とスキンは送られず、この端末に残ります。試用コードは1回だけ使えます。よろしいですか？")) return;
+  if(!confirm("試用コードを使って家族共有を始めます。この端末のリストが共有リストになります。今この端末にあるお店・項目・おすすめ・履歴がインターネット上の共有用保存場所へ送られます。写真とスキンは送られず、この端末に残ります。試用コードは1回だけ使えます。よろしいですか？")) return;
   syncBusy=true; setSyncStatus("syncing");
   try{
     const {status,body}=await shareApi("/api/families",{
@@ -1085,15 +1158,25 @@ function familyShareSectionHtml(){
   const fs=sharing();
   if(!fs){
     const recorded=!!state.settings.familyShareInterestRecordedAt;
-    return `<p class="note">家族共有は現在準備中です。ご夫婦・ご家族で同じお店・項目・おすすめ・履歴をご覧いただける機能を予定しています。写真とスキンは端末ごとにそのままです。</p>
-      <p class="note">ご希望の場合は、下のボタンを1度だけ押してください。重複を防ぐための匿名の識別子とアプリのバージョンだけを送信し、お名前・メールアドレス・お買い物の内容・写真は送信しません。</p>
+    return `<ul class="settings-notes">
+        <li>家族で同じリストを使える機能を準備しています。</li>
+        <li>欲しい方は、下のボタンを<strong>1回だけ</strong>押してください。</li>
+        <li>同じ端末で何度も数えないため、名前とは関係ないランダムな番号・日時・アプリのバージョンを送ります。</li>
+        <li><strong>誰が押したかは分かりません。</strong></li>
+        <li><strong>名前・メールアドレス・買い物の内容・写真は送信されません。</strong></li>
+      </ul>
       <button type="button" class="primary-btn" id="familyShareInterestBtn" ${recorded?"disabled":""}>${recorded?"記録しました":"家族共有が欲しい"}</button>
       <p class="note" id="familyShareInterestStatus" aria-live="polite">${recorded?"ご希望を記録しました。ありがとうございます。":esc(familyShareInterestStatusText)}</p>
       ${state.settings.familyShareLeavePending?`<p class="note" id="familyShareLeavePendingNote">共有をやめた通知をまだ送れていません。通信できる状態で自動的に送り直します。<br><button type="button" class="sub-btn" id="familyShareLeaveRetryBtn">今すぐ送り直す</button></p>`:""}
       <div class="family-share-subsection">
         <p class="family-share-subheading">コードをお持ちの方</p>
-        <p class="note">試用コードをお持ちの場合は、こちらから家族共有を始めることができます。始めた端末の現在のリストが共有リストになります。試用コードは1回だけ使えます。</p>
-        <p class="note">すでに家族共有を始めているご家族の招待コードをお持ちの場合は、こちらから参加・参加し直しができます。参加すると、この端末のお店・項目・おすすめ・履歴は共有リストの内容に置き換わります。残したい項目がある場合は、先に下のバックアップを書き出してください。写真とスキンはこの端末に残ります。</p>
+        <ul class="settings-notes">
+          <li>試用コード：この端末のリストで共有を始めます。<strong>1回だけ</strong>使えます。</li>
+          <li>家族コード：すでに始まっている共有に参加します。</li>
+          <li><strong>参加すると、この端末のリストは共有リストに置き換わります。</strong></li>
+          <li>残したい項目がある場合は、先にバックアップを書き出してください。</li>
+          <li>写真とスキンは、この端末に残ります。</li>
+        </ul>
         <label class="field">コード
           <span class="family-share-join">
             <input id="familyShareCodeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TRIAL-… または家族コード" aria-label="試用コードまたは家族の招待コード">
@@ -1103,7 +1186,7 @@ function familyShareSectionHtml(){
       </div>
       <p class="note" id="familyShareStatus" aria-live="polite"></p>`;
   }
-  return `<p class="note">家族共有中です。変更は自動的に同期されます（画面を開いている間、数秒ごとに確認します）。</p>
+  return `<ul class="settings-notes"><li>家族共有中です。変更は自動で同期されます。</li></ul>
     <p class="note family-share-member-count" id="familyShareMemberCount">${esc(familyMemberCountText())}</p>
     <label class="field">招待コード
       <span class="family-share-code-row">
@@ -1111,7 +1194,11 @@ function familyShareSectionHtml(){
         <button type="button" class="sub-btn" id="familyShareCopyBtn">コピー</button>
       </span>
     </label>
-    <p class="note">このコードを知っている方は、同じリストを見たり変更したりできます。大切な方以外にはお伝えにならないでください。共有をやめた端末でも、このコードで参加し直せます。</p>
+    <ul class="settings-notes">
+      <li><strong>招待コードを知っている人は、リストを見たり変更したりできます。</strong></li>
+      <li>家族以外には伝えないでください。</li>
+      <li>共有をやめた端末でも、このコードで参加し直せます。</li>
+    </ul>
     <p class="note" id="familyShareStatus">${esc(familyShareStatusText())}</p>
     <div class="backup-actions">
       <button type="button" class="sub-btn" id="familyShareSyncBtn">今すぐ同期する</button>
@@ -1640,10 +1727,11 @@ function renderList(){
   }
   for(const item of remaining) list.appendChild(itemRow(item));
 }
-/* v0.27: basket contents sit in a fixed bar directly above the
-   register button (outside the scrolling list and outside the
-   swipe-moving tab content). Empty basket = bar hidden, no space.
-   Chips scroll sideways in one row so the bar height never grows.
+/* v0.28: basket contents sit in a bar directly above the register
+   button, in the space left of the fixed round + button (outside
+   the scrolling list and outside the swipe-moving tab content).
+   Empty basket = bar hidden, no space. Chips wrap onto new rows
+   so the whole basket stays visible; the + button never moves.
    On the overview tab every store's basket items are shown with
    their store name; the register pass already covers all stores. */
 function renderBasketBar(){
@@ -1957,7 +2045,7 @@ function celebrateRegister(){
   if(skin.character){
     const char=document.createElement("div");
     char.className="celebrate-char";
-    const color={monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d",sheep:"#ffeecf",baby:"#ffe3d3"}[skin.character]||"#9fd08a";
+    const color={monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d",sheep:"#ffeecf",baby:"#ffe3d3",dog:"#f2cf9f",cat:"#ffd6e0"}[skin.character]||"#9fd08a";
     char.innerHTML=characterSvg(skin.character,color,0);
     layer.appendChild(char);
   }
@@ -2172,13 +2260,13 @@ function openSettings(){
   /* v0.19: skin picker grouped as シンプル / キャラ / 模様, and
      every sentence on the settings screen is polite Japanese. */
   const skinBtn=([key,sk])=>
-    `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${sk.page}">${sk.character?`<span class="skin-preview">${characterSvg(sk.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d",sheep:"#ffeecf",baby:"#ffe3d3"}[sk.character]||"#9fd08a",key.length)}</span>`:""}${sk.label}</button>`;
+    `<button type="button" class="skin-btn ${state.settings.skin===key?"selected":""}" data-skin="${key}" style="--skin-bg:${sk.page}">${sk.character?`<span class="skin-preview">${characterSvg(sk.character,{monster:"#8fce7a",robot:"#8fb6d9",ghost:"#ffffff",chick:"#ffd94d",sheep:"#ffeecf",baby:"#ffe3d3",dog:"#f2cf9f",cat:"#ffd6e0"}[sk.character]||"#9fd08a",key.length)}</span>`:""}${sk.label}</button>`;
   const skinGroup=(label,keys)=>
     `<div class="skin-group"><div class="skin-group-label">${label}</div><div class="skin-row">${keys.map(k=>skinBtn([k,SKINS[k]])).join("")}</div></div>`;
   openSheet("設定・編集",`
     <div class="field settings-section"><span class="settings-heading">スキン</span>
       ${skinGroup("シンプル",["green","sakura","sky","yellow"])}
-      ${skinGroup("キャラ",["chick","monster","robot","ghost","sheep","baby"])}
+      ${skinGroup("キャラ",["chick","dog","cat","monster","robot","ghost","sheep","baby"])}
       ${skinGroup("模様",["polka","wagara","check","star","flower"])}
     </div>
     <div class="field settings-section"><span class="settings-heading">お店</span>
@@ -2193,23 +2281,35 @@ function openSettings(){
       }).join("")}
     </div>
     <div class="field settings-section"><span class="settings-heading">おすすめリスト</span>
-      <p class="note">お店ごとに、おすすめ追加に表示される品目をご自身で作成できます。不要なものは削除できます。</p>
+      <ul class="settings-notes"><li>お店ごとに、よく買う品目を登録できます。</li><li>登録した品目は「おすすめ」からすぐ追加できます。</li></ul>
       <button type="button" class="sub-btn" id="recManagerBtn">おすすめリストを作成・編集する</button>
     </div>
     <div class="field settings-section"><span class="settings-heading">家族共有</span>
       ${familyShareSectionHtml()}
     </div>
     <div class="field settings-section"><span class="settings-heading">バックアップ</span>
-      <p class="note">お店・項目・履歴・設定と写真を、1つのファイルに書き出すことができます。機種変更の際や、データが消えてしまった際の復元にお使いいただけます。</p>
+      <ul class="settings-notes"><li>お店・項目・履歴・設定・写真を、1つのファイルに保存できます。</li><li>機種変更や、データが消えたときの復元に使えます。</li></ul>
       <div class="backup-actions">
         <button type="button" class="sub-btn" id="exportBackupBtn">バックアップを書き出す</button>
         <button type="button" class="sub-btn" id="importBackupBtn">バックアップから戻す</button>
       </div>
-      <p class="note backup-note">ファイル名は <span class="backup-filename">otsukai-memo-backup-YYYY-MM-DD.json</span>（日付入り）です。Androidでダウンロードになった場合は、通常は「ダウンロード」フォルダに入ります。共有画面が表示された場合は、そのときにお選びいただいた保存先（ファイルアプリやドライブなど）に入ります。iPhoneでは、共有画面で「ファイルに保存」をお選びいただくと、「ファイル」アプリの中に入ります。戻すときは「バックアップから戻す」でこのファイルをお選びください。</p>
+      <ul class="settings-notes">
+        <li>ファイル名は <span class="backup-filename">otsukai-memo-backup-YYYY-MM-DD.json</span>（日付入り）です。</li>
+        <li>Android：ダウンロードされた場合は「ダウンロード」フォルダに入ります。</li>
+        <li>iPhone：共有画面で「ファイルに保存」を選ぶと、「ファイル」アプリに入ります。</li>
+        <li>戻すときは「バックアップから戻す」で、そのファイルを選んでください。</li>
+      </ul>
       <input id="importBackupInput" type="file" accept="application/json,.json" hidden>
     </div>
     <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
-      <p class="note">家族共有をお使いでない間は、お買い物のリストや写真は外部へ送信されません。「家族共有が欲しい」ボタンを押した場合だけ、重複を防ぐための匿名の識別子、押した日時、アプリのバージョンが集計のためCloudflareへ送られます。お名前・メールアドレス・お買い物の内容・写真は送られません。コードで参加する場合や試用コードで共有を始める場合は、コードの確認のため入力したコードがCloudflareへ送られます。人数を数えるため、この端末のメンバー識別子も送られます。コードとメンバー識別子そのものは保存されず、変換した値だけが保存されます。家族共有をお使いの場合は、お店・項目・おすすめ・履歴が共有のための保存場所（Cloudflare）へ送られ、招待コードをお持ちの方と共有されます。写真とスキンは送られません。共有をやめると、この端末からの共有データの送信は止まり、この端末の人数の枠を外す通知が送られます。</p>
+      <ul class="settings-notes">
+        <li>共有していない間、リストと写真は<strong>外部へ送信されません</strong>。</li>
+        <li>「家族共有が欲しい」ボタンを押したときだけ、個人が分からない形で記録されます。</li>
+        <li>コードを使うときは、確認と人数を数えるため、コードと端末ごとのランダムな番号を送ります。保存されるのは、元の内容が分からない形に変換したものだけです。</li>
+        <li>共有中は、お店・項目・おすすめ・履歴がインターネット上の共有用保存場所へ送られ、招待コードを持つ人と共有されます。</li>
+        <li><strong>写真とスキンは送信されません。</strong></li>
+        <li>共有をやめると、この端末からの送信は止まります。</li>
+      </ul>
     </div>
     <p class="note">おつかいメモ バージョン${APP_VERSION}<br>お店タブと項目は、長押しして動かすことで順番を変更できます。</p>`,null,"settings");
   $("recManagerBtn").addEventListener("click",()=>openRecommendationManager());
