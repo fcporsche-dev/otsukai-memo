@@ -1,7 +1,7 @@
 "use strict";
-/* おつかいメモ v0.28 - dog/cat skins, cuter sheep, fixed + button
-   with wrapping basket chips, and simpler settings wording. */
-const APP_VERSION = "0.28";
+/* おつかいメモ v0.29 - three more pattern skins (sakura, lemon,
+   nordic) and family-share survey wording in settings. */
+const APP_VERSION = "0.29";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -123,6 +123,10 @@ const SKINS = {
   /* v0.21: star + small-flower pattern skins. */
   star:{label:"星",page:"#eaf4ff",panel:"#cfe6ff",pattern:true,accent:"#e89b1c",button:"#4a90d9",buttonDark:"#2f6fb5"},
   flower:{label:"小花",page:"#fff8ee",panel:"#ffe0ea",pattern:true,accent:"#e86a92",button:"#d95782",buttonDark:"#b53f68"},
+  /* v0.29: three more pattern skins. */
+  sakura:{label:"さくら",page:"#fff5f7",panel:"#ffd9e4",pattern:true,accent:"#e86a92",button:"#d95782",buttonDark:"#b53f68"},
+  lemon:{label:"レモン",page:"#fffbe8",panel:"#f7ecc0",pattern:true,accent:"#d9a404",button:"#c9971c",buttonDark:"#9c7414"},
+  nordic:{label:"北欧",page:"#f4f1e8",panel:"#d8e4e0",pattern:true,accent:"#2e7d74",button:"#2e7d74",buttonDark:"#1f5c55"},
 };
 function characterSvg(kind,color,seed=0){
   /* v0.10: every character shares the same pose - holding a shopping
@@ -1159,8 +1163,9 @@ function familyShareSectionHtml(){
   if(!fs){
     const recorded=!!state.settings.familyShareInterestRecordedAt;
     return `<ul class="settings-notes">
-        <li>家族で同じリストを使える機能を準備しています。</li>
-        <li>欲しい方は、下のボタンを<strong>1回だけ</strong>押してください。</li>
+        <li><strong>家族共有は現在準備中です。</strong>家族で同じリストを使える機能を予定しています。</li>
+        <li>下のボタンは<strong>アンケート</strong>です。欲しい方は<strong>1回だけ</strong>押してください。</li>
+        <li><strong>押してくれた人が多い場合は、機能追加を進めます。</strong></li>
         <li>同じ端末で何度も数えないため、名前とは関係ないランダムな番号・日時・アプリのバージョンを送ります。</li>
         <li><strong>誰が押したかは分かりません。</strong></li>
         <li><strong>名前・メールアドレス・買い物の内容・写真は送信されません。</strong></li>
@@ -2267,7 +2272,7 @@ function openSettings(){
     <div class="field settings-section"><span class="settings-heading">スキン</span>
       ${skinGroup("シンプル",["green","sakura","sky","yellow"])}
       ${skinGroup("キャラ",["chick","dog","cat","monster","robot","ghost","sheep","baby"])}
-      ${skinGroup("模様",["polka","wagara","check","star","flower"])}
+      ${skinGroup("模様",["polka","wagara","check","star","flower","sakura","lemon","nordic"])}
     </div>
     <div class="field settings-section"><span class="settings-heading">お店</span>
       <button type="button" class="primary-btn" id="settingsAddStoreBtn">＋ お店を追加する</button>
