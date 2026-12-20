@@ -2,7 +2,7 @@
 /* おつかいメモ v0.30 - new basket icon (green background, white
    basket, logo band) and a personal-information line at the top
    of the data-handling section. */
-const APP_VERSION = "0.30";
+const APP_VERSION = "0.31";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

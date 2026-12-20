@@ -1687,3 +1687,11 @@ body[data-skin="nordic"],.skin-btn[data-skin="nordic"]{
   background-size:66px 66px;color:var(--ink);
   text-shadow:0 1px 0 rgba(255,255,255,.9),0 -1px 0 rgba(255,255,255,.9),1px 0 0 rgba(255,255,255,.9),-1px 0 0 rgba(255,255,255,.9);
 }
+
+/* ===== v0.31 fixes ===== */
+/* Pattern skins get the same space above the tabs as character
+   skins, so the pattern shows there. Simple skins stay compact. */
+body.pattern-skin .tabs-wrap{margin-top:42px}
+/* Basket frame extends to the right edge, behind the round +
+   button. Chips keep clear of the button and wrap on its left. */
+.basket-bar{margin-right:0;padding-right:84px}
