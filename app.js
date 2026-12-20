@@ -1,7 +1,8 @@
 "use strict";
-/* おつかいメモ v0.29 - three more pattern skins (sakura, lemon,
-   nordic) and family-share survey wording in settings. */
-const APP_VERSION = "0.29";
+/* おつかいメモ v0.30 - new basket icon (green background, white
+   basket, logo band) and a personal-information line at the top
+   of the data-handling section. */
+const APP_VERSION = "0.30";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -2308,6 +2309,7 @@ function openSettings(){
     </div>
     <div class="field settings-section"><span class="settings-heading">データの取り扱いについて</span>
       <ul class="settings-notes">
+        <li><strong>名前・メールアドレス・住所などの個人情報は収集していません。</strong></li>
         <li>共有していない間、リストと写真は<strong>外部へ送信されません</strong>。</li>
         <li>「家族共有が欲しい」ボタンを押したときだけ、個人が分からない形で記録されます。</li>
         <li>コードを使うときは、確認と人数を数えるため、コードと端末ごとのランダムな番号を送ります。保存されるのは、元の内容が分からない形に変換したものだけです。</li>
