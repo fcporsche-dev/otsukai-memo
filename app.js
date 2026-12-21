@@ -2,7 +2,7 @@
 /* おつかいメモ v0.30 - new basket icon (green background, white
    basket, logo band) and a personal-information line at the top
    of the data-handling section. */
-const APP_VERSION = "0.32";
+const APP_VERSION = "0.33";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -2882,14 +2882,23 @@ wireSwipeDown($("sheet"),{
 (function wireTabSwipe(){
   const content=$("tabContent");
   if(!content) return;
+  /* v0.33: swiping sideways on the basket frame switches tabs too.
+     Both the tab content and the basket follow the finger; the tab
+     bar, + button and register/history buttons stay fixed. */
+  const basket=$("basketBar");
+  const surfaces=basket?[content,basket]:[content];
   let startX=0,startY=0,startT=0,tracking=false,dragging=false,dx=0;
   let suppressClickUntil=0;
   const setShift=(x,animate)=>{
-    content.style.transition=animate?"transform .22s ease":"none";
-    content.style.transform=x?`translateX(${x}px)`:"";
+    for(const el of surfaces){
+      el.style.transition=animate?"transform .22s ease":"none";
+      el.style.transform=x?`translateX(${x}px)`:"";
+    }
   };
   const clearShift=()=>{
-    content.style.transition=""; content.style.transform="";
+    for(const el of surfaces){
+      el.style.transition=""; el.style.transform="";
+    }
   };
   const adjacent=(dir)=>{
     const order=tabOrderIds();
@@ -2944,26 +2953,27 @@ wireSwipeDown($("sheet"),{
     }
     dx=0;
   };
-  content.addEventListener("touchstart",(e)=>{
+  for(const el of surfaces){
+  el.addEventListener("touchstart",(e)=>{
     if(e.touches.length!==1){ tracking=false; return; }
     const t=e.touches[0];
     begin(t.clientX,t.clientY,e.target);
   },{passive:true});
-  content.addEventListener("touchmove",(e)=>{
+  el.addEventListener("touchmove",(e)=>{
     if(e.touches.length!==1) return;
     const t=e.touches[0];
     move(t.clientX,t.clientY,()=>e.preventDefault());
   },{passive:false});
-  content.addEventListener("touchend",finish);
-  content.addEventListener("touchcancel",finish);
+  el.addEventListener("touchend",finish);
+  el.addEventListener("touchcancel",finish);
   /* Mouse / pen: same follow-finger drag for desktop checking. */
   let pointerId=null;
-  content.addEventListener("pointerdown",(e)=>{
+  el.addEventListener("pointerdown",(e)=>{
     if(e.pointerType==="touch") return;
     pointerId=e.pointerId;
     begin(e.clientX,e.clientY,e.target);
   });
-  content.addEventListener("pointermove",(e)=>{
+  el.addEventListener("pointermove",(e)=>{
     if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
     move(e.clientX,e.clientY,()=>e.preventDefault());
   });
@@ -2971,14 +2981,15 @@ wireSwipeDown($("sheet"),{
     if(e.pointerType==="touch" || e.pointerId!==pointerId) return;
     pointerId=null; finish();
   };
-  content.addEventListener("pointerup",pointerFinish);
-  content.addEventListener("pointercancel",pointerFinish);
+  el.addEventListener("pointerup",pointerFinish);
+  el.addEventListener("pointercancel",pointerFinish);
   /* A swipe that started on a control must not also tap it. */
-  content.addEventListener("click",(e)=>{
+  el.addEventListener("click",(e)=>{
     if(Date.now()<suppressClickUntil){
       e.preventDefault(); e.stopPropagation();
     }
   },true);
+  }
 })();
 
 /* ---------- tab bar: smooth manual scroll + long-press reorder ----------

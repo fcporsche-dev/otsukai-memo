@@ -1695,3 +1695,20 @@ body.pattern-skin .tabs-wrap{margin-top:42px}
 /* Basket frame extends to the right edge, behind the round +
    button. Chips keep clear of the button and wrap on its left. */
 .basket-bar{margin-right:0;padding-right:84px}
+
+/* ===== v0.33 fixes ===== */
+/* Basket frame grows only to about a third of the screen height;
+   beyond that the chips scroll inside the frame. The label stays
+   put. Horizontal swipes on the basket switch tabs (app.js), so
+   vertical scrolling stays native via touch-action:pan-y. */
+.basket-bar{
+  display:flex;flex-direction:column;
+  max-height:33dvh;touch-action:pan-y;
+}
+.basket-bar-label{flex:0 0 auto}
+.basket-bar .basket-chips{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;scrollbar-width:thin;
+}
