@@ -2,7 +2,7 @@
 /* おつかいメモ v0.30 - new basket icon (green background, white
    basket, logo band) and a personal-information line at the top
    of the data-handling section. */
-const APP_VERSION = "0.33";
+const APP_VERSION = "0.34";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1678,20 +1678,26 @@ function wireItemDrag(row,item){
   row.addEventListener("pointerup",finish);
   row.addEventListener("pointercancel",cancelDrag);
 }
-function basketChipsEl(basket,{showStore=false}={}){
+function basketChipsEl(basket,{showStore=false,interactive=true}={}){
   const chips=document.createElement("div");
   chips.className="basket-chips";
   for(const item of basket){
-    const chip=document.createElement("button");
-    chip.type="button";
+    const chip=document.createElement(interactive?"button":"span");
+    if(interactive) chip.type="button";
     chip.className="basket-chip"+(item.id===justBasketedId?" chip-pop-in":"");
     chip.dataset.itemId=item.id;
-    chip.setAttribute("aria-label",item.name+"の詳細を見る");
+    if(interactive) chip.setAttribute("aria-label",item.name+"の詳細を見る");
     chip.innerHTML=`<span class="basket-chip-cart">${cartSvg("basket-chip-svg")}</span><span class="basket-chip-name">${esc(item.name)}</span>${showStore?`<span class="basket-chip-store">${esc(storeById(item.storeId).name)}</span>`:""}${item.qty>1?`<span class="basket-chip-qty">×${item.qty}</span>`:""}`;
-    chip.addEventListener("click",()=>openBasketDetail(item));
+    if(interactive) chip.addEventListener("click",()=>openBasketDetail(item));
     chips.appendChild(chip);
   }
   return chips;
+}
+function currentBasketItems(){
+  const storeId=state.settings.selectedStoreId;
+  return isOverview(storeId)
+    ? state.stores.flatMap(store=>basketOf(store.id))
+    : basketOf(storeId);
 }
 function renderList(){
   const list=$("itemList");
@@ -1742,20 +1748,61 @@ function renderList(){
    their store name; the register pass already covers all stores. */
 function renderBasketBar(){
   const bar=$("basketBar");
-  const storeId=state.settings.selectedStoreId;
-  const overview=isOverview(storeId);
-  const basket=overview
-    ? state.stores.flatMap(store=>basketOf(store.id))
-    : basketOf(storeId);
+  const overview=isOverview(state.settings.selectedStoreId);
+  const basket=currentBasketItems();
   document.body.classList.toggle("basket-visible",basket.length>0);
   if(!basket.length){ bar.hidden=true; bar.innerHTML=""; return; }
   bar.hidden=false;
   bar.innerHTML="";
-  const label=document.createElement("div");
+  const label=document.createElement("button");
+  label.type="button";
   label.className="basket-bar-label";
-  label.textContent="かごの中（"+basket.length+"点）";
+  label.setAttribute("aria-label","かごの中を大きく見る");
+  label.innerHTML=`<span class="basket-bar-count"></span><span class="basket-bar-hint">全部見る ›</span>`;
   bar.appendChild(label);
-  bar.appendChild(basketChipsEl(basket,{showStore:overview}));
+  const chips=basketChipsEl(basket,{showStore:overview,interactive:false});
+  bar.appendChild(chips);
+  /* v0.34: the resting basket bar is only about two chip rows high.
+     Measure the rendered chips so the label can state exactly how
+     many are hidden below those two rows. Tapping anywhere on the
+     bar opens the large basket window (wired once in events). */
+  const updateHiddenCount=()=>{
+    if(!label.isConnected) return;
+    const visible=[...chips.children].filter(chip=>
+      chip.offsetTop + chip.offsetHeight <= chips.clientHeight + 2
+    ).length;
+    const hiddenCount=Math.max(0,basket.length-visible);
+    label.querySelector(".basket-bar-count").textContent=
+      "かご "+basket.length+"点"+(hiddenCount?"・ほか"+hiddenCount+"点":"");
+  };
+  updateHiddenCount();
+  requestAnimationFrame(updateHiddenCount);
+}
+function openBasketWindow(){
+  const basket=currentBasketItems();
+  if(!basket.length) return;
+  const overview=isOverview(state.settings.selectedStoreId);
+  openSheet("かごの中（"+basket.length+"点）",`
+    <div class="basket-window-list">
+      ${basket.map(item=>{
+        const store=storeById(item.storeId);
+        return `<button type="button" class="basket-window-row" data-basket-item-id="${esc(item.id)}" aria-label="${esc(item.name)}の詳細を見る">
+          <span class="basket-window-cart">${cartSvg("basket-window-svg")}</span>
+          <span class="basket-window-main">
+            <span class="basket-window-name">${esc(item.name)}</span>
+            <span class="basket-window-meta">${esc(store.name)}・${item.qty}点${item.photoId?"・写真あり":""}</span>
+          </span>
+          <span class="basket-window-chevron" aria-hidden="true">›</span>
+        </button>`;
+      }).join("")}
+    </div>
+    <p class="basket-window-note">${overview?"一覧タブなので、全てのお店のかごを表示しています。":"このお店のかごを表示しています。"}品物をタップすると、リストに戻したり編集したりできます。</p>`,null,"basket");
+  document.querySelectorAll("[data-basket-item-id]").forEach(row=>{
+    row.addEventListener("click",()=>{
+      const item=state.items.find(i=>i.id===row.dataset.basketItemId);
+      if(item) openBasketDetail(item);
+    });
+  });
 }
 async function openBasketDetail(item){
   const store=storeById(item.storeId);
@@ -2637,6 +2684,7 @@ $("recCollapseBtn").addEventListener("click",()=>{
   save(); renderRecommendations();
 });
 $("registerBtn").addEventListener("click",registerPass);
+$("basketBar").addEventListener("click",openBasketWindow);
 $("sheetClose").addEventListener("click",closeSheet);
 $("sheetBackdrop").addEventListener("click",(e)=>{if(e.target.id==="sheetBackdrop")closeSheet();});
 $("favToggle").addEventListener("click",()=>{state.settings.showFav=!state.settings.showFav;render();});
@@ -2736,6 +2784,13 @@ function clearAddSheetPin(){
   $("addItemFab").style.bottom="";
 }
 function syncKeyboardInset(){
+  if(window.__otsukaiAndroid){
+    document.documentElement.style.setProperty("--kb","0px");
+    document.body.classList.remove("keyboard-open");
+    clearAddSheetPin();
+    positionPeekChar();
+    return;
+  }
   const vv=window.visualViewport;
   let kb=0;
   if(vv) kb=Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
@@ -2861,7 +2916,7 @@ wireSwipeDown($("sheet"),{
   /* v0.16: settings sheet too - handle bar on top, pull down to
      dismiss, but only once its own scroll is back at the top
      (wireSwipeDown hands over from inner scrolling). */
-  isOpen:()=>["history","settings"].includes($("sheet").dataset.kind) && !$("sheetBackdrop").hidden,
+  isOpen:()=>["history","settings","basket"].includes($("sheet").dataset.kind) && !$("sheetBackdrop").hidden,
   close:closeSheet,
   scrollEl:$("sheet"),
 });
@@ -2882,7 +2937,7 @@ wireSwipeDown($("sheet"),{
 (function wireTabSwipe(){
   const content=$("tabContent");
   if(!content) return;
-  /* v0.33: swiping sideways on the basket frame switches tabs too.
+  /* v0.33/v0.34: swiping sideways on the basket frame switches tabs too.
      Both the tab content and the basket follow the finger; the tab
      bar, + button and register/history buttons stay fixed. */
   const basket=$("basketBar");
