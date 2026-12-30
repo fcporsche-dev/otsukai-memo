@@ -150,7 +150,7 @@ button{cursor:pointer}
 }
 
 /* sheets / viewer / toast */
-.sheet-backdrop{position:fixed;inset:0;background:rgba(35,50,40,.42);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(35,50,40,.42);z-index:68;display:flex;align-items:flex-end;justify-content:center}
 .sheet-backdrop[hidden]{display:none}
 .sheet{background:#fff;width:min(560px,100%);max-height:88dvh;overflow-y:auto;border-radius:24px 24px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:sheetUp .22s ease}
 @keyframes sheetUp{from{transform:translateY(28px);opacity:.6}}
