@@ -1837,3 +1837,44 @@ body.keyboard-open .mini-toggle,
 body.android-keyboard-open .mini-toggle{padding:4px 9px}
 body.keyboard-open .rec-chip,
 body.android-keyboard-open .rec-chip{padding:7px 11px}
+
+
+/* ===== v0.36 feedback batch ===== */
+/* Overdue is solid red; due soon is pale amber. Item text says which. */
+.tab-urgent-badge.overdue{background:#c92a2a;color:#fff}
+.tab-urgent-badge.soon{background:#fff3bf;color:#8a5a00;box-shadow:inset 0 0 0 1px #e6a817}
+.item-deadline.overdue{color:#b42318;font-weight:900}
+.item-deadline.soon{color:#9a6200;font-weight:850}
+.item-row.deadline-overdue{outline:2px solid rgba(201,42,42,.55);outline-offset:-2px}
+.item-row.deadline-soon{outline:1.5px solid rgba(230,168,23,.65);outline-offset:-1.5px}
+/* Empty-state entrances for items and stores. */
+.empty-guide p{margin:0}
+.empty-guide-actions{display:flex;flex-direction:column;gap:9px;margin:14px auto 10px;max-width:280px}
+.empty-guide-actions button{min-height:48px}
+.empty-guide-note{font-size:12.5px;line-height:1.55}
+/* Larger tap areas for trash and quantity without taking much layout
+   width from the item name: the visible controls stay compact, while
+   transparent pseudo-elements widen the hit area. The trash-to-minus
+   layout gap remains, reducing accidental deletes. */
+.item-row .row-icon-btn.trash,
+.item-row .qty button{position:relative}
+.item-row .row-icon-btn.trash::after,
+.item-row .qty button::after{content:"";position:absolute;inset:0 -6px}
+.item-row .qty button::after{inset:0 -4px}
+.item-row .row-icon-btn.trash{width:26px;height:42px;margin-right:12px;font-size:15px}
+.item-row .qty{gap:4px}
+.item-row .qty button{width:26px;height:42px;font-size:16px}
+.item-row .qty .qty-num{min-width:16px}
+.size-small .row-icon-btn.trash{width:24px;height:40px}
+.size-small .qty button{width:24px;height:40px}
+.size-large .row-icon-btn.trash{width:28px;height:44px}
+.size-large .qty button{width:28px;height:44px}
+@media (max-width:380px){
+  .item-row .row-icon-btn.trash{width:24px;height:42px;margin-right:11px}
+  .item-row .qty button{width:24px;height:42px}
+  .size-small .row-icon-btn.trash{width:22px;height:40px}
+  .size-small .qty button{width:22px;height:40px}
+}
+/* Keep two deadline badges from squeezing an existing store name. */
+.tab-name-row{gap:2px}
+.tab-urgent-badge{min-width:14px;height:14px;padding:0 2px;font-size:9.5px}

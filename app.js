@@ -2,7 +2,7 @@
 /* おつかいメモ v0.30 - new basket icon (green background, white
    basket, logo band) and a personal-information line at the top
    of the data-handling section. */
-const APP_VERSION = "0.35";
+const APP_VERSION = "0.36";
 const STORAGE_KEY = "otsukai-memo-v0";
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -489,21 +489,21 @@ function renderSkinDecor(){
      character on the selected tab and the list silhouette stay. */
 }
 const SEED_FAVORITES = {
-  "ハローズ":["卵","牛乳","食パン","納豆","玉ねぎ","ヨーグルト","バナナ"],
-  "ひまわり":["ティッシュ","洗剤","シャンプー"],
-  "西松屋":["おしりふき","子供の服","おむつ"],
-  "ダイソー":["ゴミ袋","乾電池"],
-  "ナフコ":["電球","傘"],
+  "スーパー":["卵","牛乳","食パン","納豆","玉ねぎ","ヨーグルト","バナナ"],
+  "ドラッグ":["ティッシュ","洗剤","シャンプー"],
+  "子供用品":["おしりふき","子供の服","おむつ"],
+  "100均":["ゴミ袋","乾電池"],
+  "ホーム":["電球","傘"],
 };
 
 function seedState(){
   const stores = [
     {id:"undecided",name:"未定",type:"undecided",icon:"question"},
-    {id:uid(),name:"ハローズ",type:"supermarket",icon:"food"},
-    {id:uid(),name:"ひまわり",type:"drugstore",icon:"pill"},
-    {id:uid(),name:"西松屋",type:"children",icon:"baby"},
-    {id:uid(),name:"ダイソー",type:"hundred",icon:"coin"},
-    {id:uid(),name:"ナフコ",type:"homecenter",icon:"tools"},
+    {id:uid(),name:"スーパー",type:"supermarket",icon:"food"},
+    {id:uid(),name:"ドラッグ",type:"drugstore",icon:"pill"},
+    {id:uid(),name:"子供用品",type:"children",icon:"baby"},
+    {id:uid(),name:"100均",type:"hundred",icon:"coin"},
+    {id:uid(),name:"ホーム",type:"homecenter",icon:"tools"},
   ];
   /* v0.9: no default recommendations. The list is built by the user
      (star button / settings recommendation manager). Existing users'
@@ -620,18 +620,32 @@ function deadlineDaysLeft(deadline){
   const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   return Math.round((due-today)/86400000);
 }
-const isUrgentDeadline = (item) => {
-  if(!item || item.inBasket) return false;
+/* v0.36: overdue and due-soon are separate states. Only remaining
+   items count; basket items are already being bought. */
+function deadlineState(item){
+  if(!item || item.inBasket) return null;
   const left=deadlineDaysLeft(item.deadline);
-  return left!==null && left<=2;
-};
-function deadlineLabel(deadline){
+  if(left===null) return null;
+  if(left<0) return "overdue";
+  if(left<=2) return "soon";
+  return "normal";
+}
+const isUrgentDeadline = (item) => ["overdue","soon"].includes(deadlineState(item));
+function deadlineLabel(deadline,stateName=null){
   if(!validDeadline(deadline)) return "";
   const [,m,d]=deadline.split("-").map(Number);
+  if(stateName==="overdue") return m+"月"+d+"日・期限切れ";
+  if(stateName==="soon") return m+"月"+d+"日・期限が近い";
   return m+"月"+d+"日までに購入";
 }
-function urgentCountFor(storeId){
-  return state.items.filter(i=>(isOverview(storeId)||i.storeId===storeId) && isUrgentDeadline(i)).length;
+function deadlineCountsFor(storeId){
+  const counts={overdue:0,soon:0};
+  for(const item of state.items){
+    if(!isOverview(storeId) && item.storeId!==storeId) continue;
+    const stateName=deadlineState(item);
+    if(stateName==="overdue" || stateName==="soon") counts[stateName]++;
+  }
+  return counts;
 }
 function setFavorite(name,storeId,on){
   state.favorites = state.favorites.filter(f=>!(f.name===name && f.storeId===storeId));
@@ -640,10 +654,14 @@ function setFavorite(name,storeId,on){
     if(item.name===name && item.storeId===storeId) item.favorite = on;
   }
 }
-function showToast(text,ms=1000){
+function showToast(text,ms=null){
   const t=$("toast"); t.textContent=text; t.hidden=false;
+  /* v0.36: ordinary messages stay readable for about 2-2.5 seconds,
+     scaled by length. Explicit longer warnings keep their duration. */
+  const duration=ms ?? Math.min(2500,Math.max(2000,1700+String(text).length*35));
+  t.dataset.duration=String(duration);
   clearTimeout(showToast._timer);
-  showToast._timer=setTimeout(()=>{t.hidden=true;},ms);
+  showToast._timer=setTimeout(()=>{t.hidden=true;},duration);
 }
 
 
@@ -1394,12 +1412,15 @@ function renderTabs(){
        only reaches 0 after purchase (register pass), not when items
        are put in the basket. */
     const count=isOverview(store.id) ? state.items.length : itemsOf(store.id).length;
-    const urgent=urgentCountFor(store.id);
+    const deadlineCounts=deadlineCountsFor(store.id);
     /* v0.14: icon and count side by side on the top row, name below,
        so the peeking character no longer overlaps the title. The
        count is not shown when it is 0 (space kept, layout stable). */
-    btn.innerHTML=`<span class="tab-meta-row"><span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-count${count?"":" is-zero"}"${count?"":' aria-hidden="true"'}>${count}</span></span><span class="tab-name-row"><span class="tab-name">${esc(store.name)}</span>${urgent?`<span class="tab-urgent-badge" aria-label="期限が近いもの${urgent}点">!${urgent>1?urgent:""}</span>`:""}</span>`;
-    btn.setAttribute("aria-label",store.name+(isOverview(store.id)?"（全てのお店）":"（長押しで並べ替え）")+(urgent?`、期限が近いもの${urgent}点`:""));
+    const deadlineBadges=
+      (deadlineCounts.overdue?`<span class="tab-urgent-badge overdue" aria-label="期限切れ${deadlineCounts.overdue}点">!${deadlineCounts.overdue>1?deadlineCounts.overdue:""}</span>`:"")+
+      (deadlineCounts.soon?`<span class="tab-urgent-badge soon" aria-label="期限が近いもの${deadlineCounts.soon}点">!${deadlineCounts.soon>1?deadlineCounts.soon:""}</span>`:"");
+    btn.innerHTML=`<span class="tab-meta-row"><span class="tab-icon" style="color:${iconInk}">${iconSvg(iconId,"tab-svg",selected)}</span><span class="tab-count${count?"":" is-zero"}"${count?"":' aria-hidden="true"'}>${count}</span></span><span class="tab-name-row"><span class="tab-name">${esc(store.name)}</span>${deadlineBadges}</span>`;
+    btn.setAttribute("aria-label",store.name+(isOverview(store.id)?"（全てのお店）":"（長押しで並べ替え）")+(deadlineCounts.overdue?`、期限切れ${deadlineCounts.overdue}点`:"")+(deadlineCounts.soon?`、期限が近いもの${deadlineCounts.soon}点`:""));
     btn.addEventListener("click",()=>{
       if(Date.now()<suppressTabClickUntil) return;
       const order=tabOrderIds();
@@ -1488,10 +1509,10 @@ function itemRow(item){
      photo icon stay compact after it. Name tap edits; photo icon
      appears only when a photo is registered. A sorting checkbox is
      shown only for remaining items on the 未定 tab. */
-  const urgent=isUrgentDeadline(item);
-  if(urgent) row.classList.add("urgent-deadline");
+  const deadlineKind=deadlineState(item);
+  if(deadlineKind==="overdue" || deadlineKind==="soon") row.classList.add("urgent-deadline","deadline-"+deadlineKind);
   const deadlineHtml=item.deadline
-    ? `<span class="item-deadline${urgent?" urgent":""}">${esc(deadlineLabel(item.deadline))}</span>` : "";
+    ? `<span class="item-deadline${deadlineKind?" "+deadlineKind:""}">${esc(deadlineLabel(item.deadline,deadlineKind))}</span>` : "";
   /* v0.27: star at the item's left, no よく使う text. A clean,
      precise five-pointed star with a clear outline: gold fill with
      a deep-orange outline when ON, pale fill with a grey-green
@@ -1699,6 +1720,22 @@ function currentBasketItems(){
     ? state.stores.flatMap(store=>basketOf(store.id))
     : basketOf(storeId);
 }
+/* v0.36: an empty list explains both entrances that first-time users
+   missed: the round + for items, and store registration. */
+function emptyGuideHtml(){
+  return `<div class="empty-note empty-guide">
+    <p>まだ何も入っていないよ。<br>右下の丸い＋ボタンから、品目を追加できるよ。</p>
+    <div class="empty-guide-actions">
+      <button type="button" class="primary-btn empty-add-item-btn">＋ 品目を追加</button>
+      <button type="button" class="sub-btn empty-add-store-btn">＋ お店を追加</button>
+    </div>
+    <p class="empty-guide-note">お店の追加・名前変更・削除は、右上の設定からもできるよ。</p>
+  </div>`;
+}
+function wireEmptyGuide(){
+  document.querySelector(".empty-add-item-btn")?.addEventListener("click",openAddDrawer);
+  document.querySelector(".empty-add-store-btn")?.addEventListener("click",()=>openAddStore(false));
+}
 function renderList(){
   const list=$("itemList");
   list.className="item-list size-"+(state.settings.size||"medium");
@@ -1726,18 +1763,20 @@ function renderList(){
     if(!any){
       list.innerHTML=state.items.some(i=>i.inBasket)
         ? `<div class="empty-note">残りはないよ。<br>かごの中は下のレジ通過ボタンの上にあるよ。</div>`
-        : `<div class="empty-note">まだ何も入っていないよ。<br>丸い＋ボタンから入れてね。</div>`;
+        : emptyGuideHtml();
     }
+    wireEmptyGuide();
     return;
   }
   const remaining=remainingOf(storeId);
   const basket=basketOf(storeId);
   if(!remaining.length && !basket.length){
-    list.innerHTML=`<div class="empty-note">まだ何も入っていないよ。<br>下の手入力か、丸い＋ボタンから入れてね。</div>`;
+    list.innerHTML=emptyGuideHtml();
   }else if(!remaining.length){
     list.innerHTML=`<div class="empty-note">残りはないよ。<br>かごの中は下のレジ通過ボタンの上にあるよ。</div>`;
   }
   for(const item of remaining) list.appendChild(itemRow(item));
+  wireEmptyGuide();
 }
 /* v0.28: basket contents sit in a bar directly above the register
    button, in the space left of the fixed round + button (outside
@@ -2227,7 +2266,7 @@ function openAddStore(returnToSettings=false){
   let type="supermarket";
   let icon=STORE_TYPES[type].icon;
   openSheet("お店を追加",`
-    <label class="field">店舗名<input id="newStoreName" type="text" placeholder="例：ハローズ" autocomplete="off"></label>
+    <label class="field">店舗名<input id="newStoreName" type="text" placeholder="例：スーパー" autocomplete="off"></label>
     <div class="field">種類（色）${typeGridHtml(type)}</div>
     <div class="field">アイコン${iconGridHtml(icon)}</div>
     <button id="saveStoreBtn" type="button" class="primary-btn">追加する</button>`);
@@ -2323,6 +2362,7 @@ function openSettings(){
       ${skinGroup("模様",["polka","wagara","check","star","flower","sakura","lemon","nordic"])}
     </div>
     <div class="field settings-section"><span class="settings-heading">お店</span>
+      <ul class="settings-notes"><li>お店の追加・名前変更・削除は、こちらでできます。</li><li>よく行くお店を登録すると、お店ごとに買うものを分けられます。</li></ul>
       <button type="button" class="primary-btn" id="settingsAddStoreBtn">＋ お店を追加する</button>
       ${state.stores.filter(s=>s.id!=="undecided").map(s=>{
         const t=typeOf(s);
